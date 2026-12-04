@@ -1,0 +1,187 @@
+notion_id	year	tags	doi	title	first_author	citations	doi_found	source
+0ed81ddc5ed74aaab4466be7d60a5e75	2024	PM	10.1038/s41591-024-03057-9	Personalized brain circuit scores identify clinically distinct biotypes in depression and anxiety	Tozzi	249	10.1038/s41591-024-03057-9	doi
+1045539897e58006b7d6cbccec011aa8	2023	MC,BM		From sMRI to task-fMRI: A unified geometric deep learning framework for cross-modal brain anatomo-functional mapping	Zhu	20	10.1016/j.media.2022.102681	title
+1045539897e58017ab28ceeeb8f77c06	2017	MC	10.3389/fnins.2017.00543	Classical Statistics and Statistical Learning in Imaging Neuroscience	Bzdok	153	10.3389/fnins.2017.00543	doi
+1045539897e5802f8465f930c6f91a12	2019	MC	10.1038/s42256-019-0069-5	Towards algorithmic analytics for large-scale datasets	Bzdok	87	10.1038/s42256-019-0069-5	doi
+1045539897e5804391a5ddedbb26bed4	2019	MC,PM		Exploration, Inference, and Prediction in Neuroscience and Biomedicine	Bzdok	212	10.1016/j.tins.2019.02.001	title
+1045539897e5807db541f6199365fb31	2023	MW	10.7554/eLife.86037	Cross-movie prediction of individualized functional topography	Jiahui	9	10.7554/eLife.86037	doi
+1045539897e580ce80b8f5ff63edd1c1	2017	BI	10.1016/j.neubiorev.2017.04.009	Deep temporal models and active inference	Friston	184	10.1016/j.neubiorev.2017.04.009	doi
+1055539897e5800ca216ebd50e1a7467	2020	ML	10.1371/journal.pbio.3000979	A multi-scale cortical wiring space links cellular architecture and functional dynamics in the human brain	Paquola	112	10.1371/journal.pbio.3000979	doi
+1055539897e580539805de0c218444a4	2019	BM,MW	10.1038/s41467-019-13599-z	Emotionotopy in the human right temporo-parietal cortex	Lettieri	97	10.1038/s41467-019-13599-z	doi
+1055539897e580b7a3f8e490bd8903e7	2017	ML	10.1073/pnas.1705120114	Brain network dynamics are hierarchically organized in time	Vidaurre	932	10.1073/pnas.1705120114	doi
+1055539897e580d98a0bec813d2adfed	2020	MW	10.1016/j.isci.2020.101060	The Neural Representation of Visually Evoked Emotion Is High-Dimensional, Categorical, and Distributed across Transmodal Brain Regions	Horikawa	104	10.1016/j.isci.2020.101060	doi
+1105539897e5801c8978fd6280519250	2022	ML	10.1038/s41467-022-32420-y	Local molecular and global connectomic contributions to cross-disorder cortical abnormalities	Hansen	146	10.1038/s41467-022-32420-y	doi
+1105539897e580b8aa18f6f58f5213cb	2021	ML	10.1038/s41562-021-01082-z	Mapping gene transcription and neurocognition across human neocortex	Hansen	234	10.1038/s41562-021-01082-z	doi
+1195539897e5803fbee5dbdac61d4c9a	2021	MW		Tracking spatial dynamics of functional connectivity during a task	Wu	32	10.1016/j.neuroimage.2021.118310	title
+1195539897e58068b46df920949869f2	2021	ML	10.1016/j.neuroimage.2020.117668	Intrinsic, dynamic and effective connectivity among large-scale brain networks modulated by oxytocin	Jiang	45	10.1016/j.neuroimage.2020.117668	doi
+1195539897e580748f87c67c4f08361d	2022	RV,BM	10.1126/science.abq2591	The emergent properties of the connected brain	Forkel	430	10.1126/science.abq2591	doi
+1205539897e5809ca12ad62d84b718b4	2023	MW	10.1038/s41467-023-39862-y	The default network dominates neural responses to evolving movie stories	Yang	36	10.1038/s41467-023-39862-y	doi
+1225539897e5802b97d9eb2fb0e73986	2019	BM,PM	10.1038/s42003-019-0611-3	An improved neuroanatomical model of the default-mode network reconciles previous neuroimaging and neuropathological findings	Alves	366	10.1038/s42003-019-0611-3	doi
+1225539897e58037a8a3fa5e92aa5ee4	2020	MC	10.1016/j.neuroimage.2020.116745	Finding the needle in a high-dimensional haystack: Canonical correlation analysis for neuroscientists	Wang	252	10.1016/j.neuroimage.2020.116745	doi
+1225539897e5803dbb0cd09c67f1bbfd	2015	PM,BM	10.1038/nrn3901	The connectomics of brain disorders	Fornito	1785	10.1038/nrn3901	doi
+1225539897e58043ace2e46c17532fa1	2017	RV,MW	10.1016/j.neuroimage.2017.06.027	Individual differences in functional connectivity during naturalistic viewing conditions	Vanderwal	274	10.1016/j.neuroimage.2017.06.027	doi
+1225539897e580589f97c53858d5fee4	2022	MW	10.7554/eLife.79581	Quantifying dynamic facial expressions under naturalistic conditions	Jeganathan	20	10.7554/eLife.79581	doi
+1225539897e58063a000f12d2a8c877e	2023	NE	10.3758/s13423-022-02161-6	Reaction Time Mismatch Costs Change with the Likelihood of Stimulus-Response Compatibility	Campbell	3	10.3758/s13423-022-02161-6	doi
+1225539897e58066a165e8039681ddde	2021	BM	10.1038/s41583-021-00474-4	The default mode network in cognition: a topographical perspective	Smallwood	958	10.1038/s41583-021-00474-4	doi
+1225539897e5808cafa1cb2099841d7f	2021	BI,PM		An active inference perspective on the negative symptoms of schizophrenia	Jeganathan	49	10.1016/s2215-0366(20)30527-7	title
+1225539897e580978dc8cbe29dad1cd6	2024	ML,BM	10.1002/hbm.26640	Mode-based morphometry: A multiscale approach to mapping human neuroanatomy	Cao	18	10.1002/hbm.26640	doi
+1225539897e580b590d7f430cac4aa42	2022	BM	10.1016/j.neuroimage.2022.118987	Gradients in brain organization	Bernhardt	157	10.1016/j.neuroimage.2022.118987	doi
+1225539897e580bf8fabdbc7685290f1	2023	ML	10.1523/JNEUROSCI.1889-22.2023	Critical-like Brain Dynamics in a Continuum from Second- to First-Order Phase Transition	Wang	41	10.1523/JNEUROSCI.1889-22.2023	doi
+1225539897e580c5a232ec9e6d606071	2017	MC	10.1016/j.neuroimage.2017.04.061	Inference in the age of big data: Future perspectives on neuroscience	Bzdok	193	10.1016/j.neuroimage.2017.04.061	doi
+1225539897e580c8b9deed4f0a55789f	2017	ML	10.1016/j.pneurobio.2017.07.002	Criticality in the brain: A synthesis of neurobiology, models and cognition	Cocchi	607	10.1016/j.pneurobio.2017.07.002	doi
+1225539897e580d588f8cec123bab51f	2018	PM	10.1016/j.neuroimage.2018.06.028	Multimodal imaging-based therapeutic fingerprints for optimizing personalized interventions: Application to neurodegeneration	Iturria-Medina	44	10.1016/j.neuroimage.2018.06.028	doi
+1225539897e580d7a686d21e576fbb64	2019	ML,BM	10.1038/s41593-018-0312-0	Human cognition involves the dynamic integration of neural activity and neuromodulatory systems	Shine	548	10.1038/s41593-018-0312-0	doi
+1225539897e580d98b9ac66b577abfdc	2008	ML	10.1371/journal.pcbi.1000092	The Dynamic Brain: From Spiking Neurons to Neural Masses and Cortical Fields	Deco	1032	10.1371/journal.pcbi.1000092	doi
+1225539897e580ea8a2ed99911adcee0	2018	BM	10.1093/cercor/bhx121	Computing the Social Brain Connectome Across Systems and States	Alcala-Lopez	160	10.1093/cercor/bhx121	doi
+1225539897e580eba431d14f103b7a8e	2023	MC,PM	10.3389/fnins.2023.1175690	Multivariate analytical approaches for investigating brain-behavior relationships	Durham	12	10.3389/fnins.2023.1175690	doi
+1225539897e580f19dabec8b08b126d2	2015	MW,PM	10.1038/srep11605	Out-of-sync: disrupted neural activity in emotional circuitry during film viewing in melancholic depression	Guo	55	10.1038/srep11605	doi
+1255539897e58096994ada4351a60055	2010	BM		A group model for stable multi-subject ICA on fMRI datasets	Varoquaux	179	10.1016/j.neuroimage.2010.02.010	title
+1255539897e580a7a7e9e30c21d16aa0	2001	BM	10.1126/science.1063736	Distributed and Overlapping Representations of Faces and Objects in Ventral Temporal Cortex	Haxby	3378	10.1126/science.1063736	doi
+1325539897e580569aa8de1fc88cc500	2019	NE	10.1016/j.neuroimage.2018.12.017	Dynamics of aesthetic experience are reflected in the default-mode network	Belfi	112	10.1016/j.neuroimage.2018.12.017	doi
+14334f4e4ef04f5699aecec63bbf6492	2019	BI	10.1016/j.cub.2019.09.067	Uncertainty and Surprise Jointly Predict Musical Pleasure and Amygdala, Hippocampus, and Auditory Cortex Activity	Cheung	249	10.1016/j.cub.2019.09.067	doi
+1465539897e5803194d4d01cc703ba75	2016	ML	10.1073/pnas.1600282113	Pain in the ACC?	Wager	152	10.1073/pnas.1600282113	doi
+1465539897e5808989fef5bc6ee5d680	2016	ML	10.1073/pnas.1507610113	Regional specialization within the human striatum for diverse psychological functions	Pauli	207	10.1073/pnas.1507610113	doi
+14c5539897e58036b90cecc1dea5278a	2017	ML	10.1038/s41598-017-08050-6	Dynamic reconfiguration of cortical functional connectivity across brain states	Stitt	40	10.1038/s41598-017-08050-6	doi
+14c5539897e580d68a55e39b24438183	2017	ML,BM	10.1038/nn.4497	Dynamic models of large-scale brain activity	Breakspear	1412	10.1038/nn.4497	doi
+14d1e7f4b0214a7b9675a885ecacef7c	2024	MW	10.1101/2024.01.31.578244	Mapping patterns of thought onto brain activity during movie-watching	Wallace	4	10.1101/2024.01.31.578244	doi
+1535539897e580d38906e67b0dbfe164	2016	ML	10.1073/pnas.1608282113	Situating the default-mode network along a principal gradient of macroscale cortical organization	Margulies	2752	10.1073/pnas.1608282113	doi
+1855539897e5808bbfc1df97b6ec7bcd	2011	BM	10.1152/jn.00338.2011	The organization of the human cerebral cortex estimated by intrinsic functional connectivity	Yeo	9841	10.1152/jn.00338.2011	doi
+191425c0a0114c7ebdb992be58b72430	2020	MW	10.1016/j.neuroimage.2020.116561	Naturalistic stimuli reveal a dominant role for agentic action in visual representation	Haxby	71	10.1016/j.neuroimage.2020.116561	doi
+1e95539897e58025ad1df7326ba8e2de	2017	DS,PM,MW	10.1038/sdata.2017.181	An open resource for transdiagnostic research in pediatric mental health and learning disorders	Alexander	717	10.1038/sdata.2017.181	doi
+2325539897e58002b98df58d3bffd53a	2010	BI	10.1038/nrn2787	The free-energy principle: a unified brain theory?	Friston	7371	10.1038/nrn2787	doi
+2325539897e58026a5c5ff515c1eda8e	2017	BM	10.1038/s41598-017-06866-w	Contextual connectivity: A framework for understanding the intrinsic dynamic architecture of large-scale functional brain networks	Ciric	46	10.1038/s41598-017-06866-w	doi
+2325539897e5802888d2ca28e63cad17	2021	BI,PM	10.1037/rev0000290	Perception and misperception of bodily symptoms from an active inference perspective: Modelling the case of panic disorder	Maisto	38	10.1037/rev0000290	doi
+2325539897e5802a8b48ee629f5fea6a	2025	BM,DS	10.1038/s41467-025-58176-9	A network correspondence toolbox for quantitative evaluation of novel neuroimaging results	Kong	74	10.1038/s41467-025-58176-9	doi
+2325539897e58032bb2dd49932e5e666	2025	BI,ML		Can a single brain cell be surprised?	Friston	2	10.1038/s41467-025-57975-4	title
+2325539897e5803588fddfb31760047b	2021	BM,MC	10.1038/s41467-021-25409-6	Computational models of category-selective brain regions enable high-throughput tests of selectivity	Ratan Murty	120	10.1038/s41467-021-25409-6	doi
+2325539897e58036bf8be4b1da6d856f	2024	BI		Multiple and subject-specific roles of uncertainty in reward-guided decision-making	Paunov	3	10.7554/elife.103363	title
+2325539897e5804a8293d5a267ef6faa	2022	DS,MW	10.1038/s41593-021-00962-x	A massive 7T fMRI dataset to bridge cognitive neuroscience and artificial intelligence	Allen	656	10.1038/s41593-021-00962-x	doi
+2325539897e58055861ef4cc74e5dfcc	2005	BI	10.1016/j.neuron.2005.04.026	Uncertainty, Neuromodulation, and Attention	Yu	1652	10.1016/j.neuron.2005.04.026	doi
+2325539897e580599ee3dd02301b8254	2017	BI	10.1016/j.conb.2017.08.010	With or without you: predictive coding and Bayesian inference in the brain	Aitchison	292	10.1016/j.conb.2017.08.010	doi
+2325539897e58069bb8dddd8cf68343f	2013	BI,ML		Free Energy, Precision and Learning: The Role of Cholinergic Neuromodulation	Moran	285	10.1523/jneurosci.4255-12.2013	title
+2325539897e58081af33e5d2d911d968	2016	BM,PM,MC		A Method for Inter-temporal Functional Domain Connectivity Analysis: Application to Schizophrenia Reveals Distorted Directional Information Flow	Miller	15	10.1109/tbme.2016.2600637	title
+2325539897e5808ba2eaf446d588c42d	2021	BM		Probabilistic mapping of human functional brain networks identifies regions of high group consensus	Dworetsky	72	10.1016/j.neuroimage.2021.118164	title
+2325539897e580989f29d21a38c16957	2023	BM	10.1162/netn_a_00318	Controversies and progress on standardization of large-scale brain network nomenclature	Uddin	4	10.1162/netn_a_00318	doi
+2325539897e580a8905ae9ea9c3e755d	2021	MW,BM	10.1038/s41583-020-00420-w	The default mode network: where the idiosyncratic self meets the shared social world	Yeshurun	692	10.1038/s41583-020-00420-w	doi
+2325539897e580ceab82eaabb0d374ef	2022	BI,NE,RV	10.1038/s41583-022-00578-5	Music in the brain	Vuust	428	10.1038/s41583-022-00578-5	doi
+2325539897e580f39e8cf529806a5640	2020	BI,NE		From likely to likable: The role of statistical typicality in human social assessment of faces	Ryali	45	10.1073/pnas.1912343117	title
+2335539897e5807f82c9ec754a37eaff	2018	BM,RV	10.1016/j.neuroimage.2017.09.036	The behavioral and cognitive relevance of time-varying, dynamic changes in functional connectivity	Cohen	301	10.1016/j.neuroimage.2017.09.036	doi
+23b5539897e5800c9879d5009c7fab75	2020	BM,DS		A set of functionally-defined brain regions with improved representation of the subcortex and cerebellum	Seitzman	261	10.1016/j.neuroimage.2019.116290	title
+23b5539897e580bea8caeb6477629712	2024	BM,MC	10.1038/s41593-024-01596-5	A precision functional atlas of personalized network topography and probabilities	Hermosillo	107	10.1038/s41593-024-01596-5	doi
+23b5539897e580c09f78d784ea66451b	2014	BM,RV	10.1016/j.neuron.2014.10.015	The Chronnectome: Time-Varying Connectivity Networks as the Next Frontier in fMRI Data Discovery	Calhoun	1454	10.1016/j.neuron.2014.10.015	doi
+24e5539897e58047b078c6640bd0de04	2018	MC		Cluster validation using an ensemble of supervised classifiers	Rodriguez			title
+25a5539897e580f68086c9f18c330841	2024	MC		Amazing Things Come From Having Many Good Models	Rudin			title
+2a0898a0e2524575ad217214c306dcb8	2020	MW	10.1016/j.neuroimage.2019.116512	Dynamic intersubject neural synchronization reflects affective responses to sad music	Sachs	66	10.1016/j.neuroimage.2019.116512	doi
+2c9ff635fbc444cdaf2487716505d47a	2022	RV,MW	10.3389/fnhum.2022.813684	Behavioral Experience-Sampling Methods in Neuroimaging Studies With Movie and Narrative Stimuli	Jaaskelainen	15	10.3389/fnhum.2022.813684	doi
+310d29a0e46944cea501316c6ec6fda0	2020	RV,PM,MW		Towards clinical applications of movie fMRI	Eickhoff	137	10.1016/j.neuroimage.2020.116860	title
+34a5539897e5800baa1ec49444435f99	2025	BF,PM		Brain state forecasting for precise brain stimulation: Current approaches and future perspectives	De Matola	9	10.1016/j.neuroimage.2025.121050	title
+34a5539897e580d792ace2cdf372f1c5	2025	BF	10.1038/s42003-025-07991-3	Neural models for detection and classification of brain states and transitions	Marin-Llobet	9	10.1038/s42003-025-07991-3	doi
+34a5539897e580ff8c64e480adec2d0e	2024	BF		Predicting Human Brain States with Transformer	Sun	4	10.1007/978-3-031-84525-3_12	title
+3d10c6eefa3948979ffacfa175cfad6b	2020	BM,MW	10.1016/j.neuroimage.2019.116392	Social cognition in context: A naturalistic imaging approach	Redcay	117	10.1016/j.neuroimage.2019.116392	doi
+3d65539897e5801a98fadfbb7ca17336	2024	MW	10.1101/2024.06.20.599966	Probing Individual Differences in the Topological Landscape of Naturalistic Brain Dynamics	Xian	0	10.1101/2024.06.20.599966	doi
+3dc5539897e580a38124dbb285e941f4	2022	BM	10.1038/s41467-022-32420-y	Local molecular and global connectomic contributions to cross-disorder cortical abnormalities	Hansen	146	10.1038/s41467-022-32420-y	doi
+4165539897e581058aaccff938b89441	2012	BM,MC	10.1093/cercor/bhr099	Decoding Subject-Driven Cognitive States with Whole-Brain Connectivity Patterns	Shirer	1787	10.1093/cercor/bhr099	doi
+4165539897e58108800cc35cf46ce205	2003	PM		Manual for the ASEBA Adult Forms & Profiles	Achenbach			title
+4165539897e5810b870ddbd4f10e6964	2017	MC	10.1177/1948550617697177	Equivalence Tests: A Practical Primer for t Tests, Correlations, and Meta-Analyses	Lakens	2345	10.1177/1948550617697177	doi
+4165539897e5810d8bd3c946a1437a33	2023	DS,MW	10.32470/CCN.2023.1602-0	The Courtois NeuroMod project: quality assessment of the initial data release (2020)	Boyle	6	10.32470/CCN.2023.1602-0	doi
+4165539897e581149557e2bbc368a8d0	2019	MC	10.1073/pnas.1900654116	Definitions, methods, and applications in interpretable machine learning	Murdoch	1945	10.1073/pnas.1900654116	doi
+4165539897e581159c11e0b6a68ed359	1995	MC	10.1111/j.2517-6161.1995.tb02031.x	Controlling the False Discovery Rate: A Practical and Powerful Approach to Multiple Testing	Benjamini	100998	10.1111/j.2517-6161.1995.tb02031.x	doi
+4165539897e5811abc80d2198b29b24d	2013	MC,DS	10.1016/j.neuroimage.2013.04.127	The minimal preprocessing pipelines for the Human Connectome Project	Glasser	5938	10.1016/j.neuroimage.2013.04.127	doi
+4165539897e5811e898cc63fef9a0808	1996	MC	10.1002/mrm.1910350312	Movement-related effects in fMRI time-series	Friston	3699	10.1002/mrm.1910350312	doi
+4165539897e58120a48cc0af93343e45	2015	MC	10.1111/2041-210X.12407	Generating spatially constrained null models for irregularly spaced data using Moran spectral randomization methods	Wagner	150	10.1111/2041-210X.12407	doi
+4165539897e58122847cd56642dd6041	2019	MC	10.1038/s41592-018-0235-4	fMRIPrep: a robust preprocessing pipeline for functional MRI	Esteban	4378	10.1038/s41592-018-0235-4	doi
+4165539897e581238ddafad89fa09b98	2025	MW,PM	10.1186/s12967-025-07512-0	Same movies, different stories: aberrant brain state dynamics during naturalistic emotional stimuli in depression	Liu	2	10.1186/s12967-025-07512-0	doi
+4165539897e58127ad19de187d2b4705	2022	BM,ML	10.1038/s41592-022-01625-w	neuromaps: structural and functional interpretation of brain maps	Markello	561	10.1038/s41592-022-01625-w	doi
+4165539897e58128bfdbc3f3ee7f1967	2017	MC	10.1093/cercor/bhw265	On the Stability of BOLD fMRI Correlations	Laumann	255	10.1093/cercor/bhw265	doi
+4165539897e58129a682e500725dd321	2013	RV,MC	10.1016/j.neuroimage.2013.05.079	Dynamic functional connectivity: Promise, issues, and interpretations	Hutchison	3097	10.1016/j.neuroimage.2013.05.079	doi
+4165539897e58129a964d8c45258dccd	2015	MC	10.1016/j.neuroimage.2015.03.047	Towards a statistical test for functional connectivity dynamics	Zalesky	283	10.1016/j.neuroimage.2015.03.047	doi
+4165539897e5812bbfadf0863ec17dbd	2026	DS	10.1038/s41597-026-06591-y	CNeuroMod-THINGS, a densely-sampled fMRI dataset for visual neuroscience	St-Laurent	5	10.1038/s41597-026-06591-y	doi
+4165539897e5812c8b25ef26b537df86	2023	MC,BM	10.52294/001c.87681	NiMARE: Neuroimaging Meta-Analysis Research Environment	Salo	59	10.52294/001c.87681	doi
+4165539897e5812e9711c1b4aa853432	2005	BM	10.1073/pnas.0504136102	The human brain is intrinsically organized into dynamic, anticorrelated functional networks	Fox	7909	10.1073/pnas.0504136102	doi
+4165539897e5813a9cacf0502cccc934	2020	PM,DS	10.1016/j.nicl.2020.102163	Altered resting-state dynamic functional brain networks in major depressive disorder: Findings from the REST-meta-MDD consortium	Long	128	10.1016/j.nicl.2020.102163	doi
+4165539897e5813d9585f9b54b5eb554	2015	MC	10.1016/j.neuroimage.2014.09.007	On spurious and real fluctuations of dynamic functional connectivity during rest	Leonardi	870	10.1016/j.neuroimage.2014.09.007	doi
+4165539897e5813f85aaf976adc9f750	2014	MC	10.1016/j.neuroimage.2013.11.046	Automatic denoising of functional MRI data: Combining independent component analysis and hierarchical fusion of classifiers	Salimi-Khorshidi	1969	10.1016/j.neuroimage.2013.11.046	doi
+4165539897e58150be8ae0ff20dbfae4	2012	MC	10.1016/j.neuroimage.2011.10.018	Spurious but systematic correlations in functional connectivity MRI networks arise from subject motion	Power	7618	10.1016/j.neuroimage.2011.10.018	doi
+4165539897e581538ab2e83189c23144	2020	DS,MW	10.1038/s41597-020-00680-2	A naturalistic neuroimaging database for understanding the brain using ecological stimuli	Aliko	127	10.1038/s41597-020-00680-2	doi
+4165539897e58155902fe99359ae981a	2001	MC	10.1214/aos/1013203451	Greedy function approximation: A gradient boosting machine	Friedman	25084	10.1214/aos/1013203451	doi
+4165539897e58163be5fe7b8bc79098b	2017	DS,MW	10.1016/j.neuroimage.2015.09.018	The Cambridge Centre for Ageing and Neuroscience (Cam-CAN) data repository	Taylor	833	10.1016/j.neuroimage.2015.09.018	doi
+4165539897e581648b8ac693aa015ca4	2012	BM,MC	10.3389/fninf.2012.00023	Automated regional behavioral analysis for human brain images	Lancaster	130	10.3389/fninf.2012.00023	doi
+4165539897e581678e43f39c54614e3e	2020	MC	10.1073/pnas.1901326117	Veridical data science	Yu	150	10.1073/pnas.1901326117	doi
+4165539897e581688265cb3eecad16ed	2020	MC	10.1038/s41596-019-0289-5	Toward a unified framework for interpreting machine-learning models in neuroimaging	Kohoutova	177	10.1038/s41596-019-0289-5	doi
+4165539897e58169ba2bd87067a59525	2022	BM,DS	10.1038/s41586-022-04554-y	Brain charts for the human lifespan	Bethlehem	1998	10.1038/s41586-022-04554-y	doi
+4165539897e5816eb39ccf813cb2e891	2026	PM,BM	10.64898/2026.06.19.733190	Normative brain-state trajectories reveal deviation from healthy aging in Alzheimer's disease	Taimouri	0	10.64898/2026.06.19.733190	doi
+4165539897e581789debd153e42084b6	1989	MC	10.1109/5.18626	A tutorial on hidden Markov models and selected applications in speech recognition	Rabiner	15832	10.1109/5.18626	doi
+4165539897e5817aa162ef7947426259	2013	DS	10.1016/j.neuroimage.2013.05.041	The WU-Minn Human Connectome Project: An overview	Van Essen	6205	10.1016/j.neuroimage.2013.05.041	doi
+4165539897e5817e9f49c34e89b733f6	2018	MC	10.21105/joss.00861	UMAP: Uniform Manifold Approximation and Projection	McInnes	10909	10.21105/joss.00861	doi
+4165539897e58182bb4cee9761bfa3bd	2025	BM,DS	10.1038/s41593-025-01907-4	Human lifespan changes in the brain's functional connectome	Sun	150	10.1038/s41593-025-01907-4	doi
+4165539897e58188b3bdc94e505aefd0	2006	BM	10.1016/j.schres.2005.11.020	Decreased volume of left and total anterior insular lobule in schizophrenia	Makris	807	10.1016/j.schres.2005.11.020	doi
+4165539897e5818eb550fcd998b5bbce	1993	MC		An Introduction to the Bootstrap	Efron			title
+4165539897e5818ebb62c6593665c420	2020	BM,MC	10.1038/s42003-020-0794-7	BrainSpace: a toolbox for the analysis of macroscale gradients in neuroimaging and connectomics datasets	Vos de Wael	724	10.1038/s42003-020-0794-7	doi
+4165539897e581938c9ad4e4bbf9a14b	2022	MC,PM	10.1038/s41586-022-04492-9	Reproducible brain-wide association studies require thousands of individuals	Marek	2121	10.1038/s41586-022-04492-9	doi
+4165539897e581948b80d228e8431280	2016	BM	10.1093/cercor/bhw157	The Human Brainnetome Atlas: A New Brain Atlas Based on Connectional Architecture	Fan	3244	10.1093/cercor/bhw157	doi
+4165539897e581969965ce973da045b9	2020	MC,BM	10.1016/j.neuroimage.2020.117038	Generative modeling of brain maps with spatial autocorrelation	Burt	649	10.1016/j.neuroimage.2020.117038	doi
+4165539897e581998d8af20ac3a73bd3	2016	PM	10.1038/npp.2015.352	Dynamic Resting-State Functional Connectivity in Major Depression	Kaiser	430	10.1038/npp.2015.352	doi
+4165539897e5819e96c4f5b6d66bfd30	2011	MC		Scikit-learn: Machine Learning in Python	Pedregosa			title
+4165539897e581a58204db551dac17b7	2005	BM,DS	10.1002/hbm.20141	BrainMap taxonomy of experimental design: Description and evaluation	Fox	296	10.1002/hbm.20141	doi
+4165539897e581a7949bcbb880149ae2	2014	BM,MC	10.1093/cercor/bhs352	Tracking Whole-Brain Connectivity Dynamics in the Resting State	Allen	2991	10.1093/cercor/bhs352	doi
+4165539897e581b39171c0c8ded6b95d	2022	ML,BM	10.1038/s41593-022-01186-3	Mapping neurotransmitter systems to the structural and functional organization of the human neocortex	Hansen	905	10.1038/s41593-022-01186-3	doi
+4165539897e581b78a17c05c628996fb	2017	MC		A unified approach to interpreting model predictions	Lundberg			title
+4165539897e581b88238dd8d868f851d	2011	BM,DS	10.1038/nmeth.1635	Large-scale automated synthesis of human functional neuroimaging data	Yarkoni	3678	10.1038/nmeth.1635	doi
+4165539897e581b8af8df3ce478cc7bb	2014	MC	10.1016/j.neuroimage.2013.10.067	On the interpretation of weight vectors of linear models in multivariate neuroimaging	Haufe	1559	10.1016/j.neuroimage.2013.10.067	doi
+4165539897e581bb9691f32bd6ef29a4	2022	MC	10.1007/978-3-031-04083-2_4	General Pitfalls of Model-Agnostic Interpretation Methods for Machine Learning Models	Molnar	152	10.1007/978-3-031-04083-2_4	doi
+4165539897e581bfabb3c88bd40cd53d	2020	RV,MC	10.1162/netn_a_00116	Questions and controversies in the study of time-varying functional connectivity in resting fMRI	Lurie	666	10.1162/netn_a_00116	doi
+4165539897e581ca811de4a7eb8842e3	2014	MC	10.3389/fninf.2014.00014	Machine learning for neuroimaging with scikit-learn	Abraham	2278	10.3389/fninf.2014.00014	doi
+4165539897e581d09cf9ea21f60da097	1983	PM	10.1111/j.1600-0447.1983.tb09716.x	The Hospital Anxiety and Depression Scale	Zigmond	38995	10.1111/j.1600-0447.1983.tb09716.x	doi
+4165539897e581d4badbf7110edbfd71	2020	MC	10.1038/s42256-019-0138-9	From local explanations to global understanding with explainable AI for trees	Lundberg	11317	10.1038/s42256-019-0138-9	doi
+4165539897e581d7a5fbf06dc5a96aa2	2019	PM,RV	10.1038/s41380-019-0441-1	Conceptualizing mental disorders as deviations from normative functioning	Marquand	480	10.1038/s41380-019-0441-1	doi
+4165539897e581d9a666d325e559feb0	2014	DS,MW	10.1186/s12883-014-0204-1	The Cambridge Centre for Ageing and Neuroscience (Cam-CAN) study protocol	Shafto	731	10.1186/s12883-014-0204-1	doi
+4165539897e581e58e51f596ea5745da	2022	PM	10.1016/S2215-0366(21)00395-3	Global, regional, and national burden of 12 mental disorders in 204 countries and territories, 1990-2019	GBD 2019	6450	10.1016/S2215-0366(21)00395-3	doi
+4175539897e581738e51e0ab1a5b03cb	2017	DS,MW	10.1016/j.neuroimage.2016.11.049	Tradeoffs in pushing the spatial resolution of fMRI for the 7T Human Connectome Project	Vu	172	10.1016/j.neuroimage.2016.11.049	doi
+4185539897e5811d85dadd0793e0a96e	2019	MC	10.1371/journal.pcbi.1006397	Methods for computing the maximum performance of computational models of fMRI responses	Lage-Castellanos	66	10.1371/journal.pcbi.1006397	doi
+4185539897e58173b3a0d5cd2aed79d1	2006	BI,RV	10.1016/j.tics.2005.12.004	Can cognitive processes be inferred from neuroimaging data?	Poldrack	1721	10.1016/j.tics.2005.12.004	doi
+4185539897e5817ba700eef447ddaf8e	2013	MC	10.3389/fpsyg.2013.00863	Calculating and reporting effect sizes to facilitate cumulative science	Lakens	9194	10.3389/fpsyg.2013.00863	doi
+4185539897e581c5a20ac6c1194ce626	2014	MC,BM	10.1371/journal.pcbi.1003553	A Toolbox for Representational Similarity Analysis	Nili	1054	10.1371/journal.pcbi.1003553	doi
+4185539897e581f29697c0e6e7f69d8b	2013	MC	10.4324/9780203771587	Statistical Power Analysis for the Behavioral Sciences	Cohen	19203	10.4324/9780203771587	doi
+41b5539897e58131a853e9a18ee61c86	2002	MC	10.1207/S15328031US0104_02	Partitioning variation in multilevel models	Goldstein	736	10.1207/S15328031US0104_02	doi
+41b5539897e5813586beda215785e149	2010	MC	10.1111/j.1469-185X.2010.00141.x	Repeatability for Gaussian and non-Gaussian data: a practical guide for biologists	Nakagawa	2301	10.1111/j.1469-185X.2010.00141.x	doi
+41b5539897e581448ffad76166b9aef1	1971	MC	10.1093/biomet/58.3.545	Recovery of inter-block information when block sizes are unequal	Patterson	2910	10.1093/biomet/58.3.545	doi
+41b5539897e5815a9a9ac06a3bfc193a	2008	MC	10.1016/j.jml.2007.12.005	Mixed-effects modeling with crossed random effects for subjects and items	Baayen	6787	10.1016/j.jml.2007.12.005	doi
+41b5539897e5817a9593c0a04194051d	2010	MC	10.25080/Majora-92bf1922-011	Statsmodels: Econometric and statistical modeling with Python	Seabold	6254	10.25080/Majora-92bf1922-011	doi
+4295539897e581308208d4fc2fc0291c	2019	MW,MC	10.1093/scan/nsz037	Measuring shared responses across subjects using intersubject correlation	Nastase	273	10.1093/scan/nsz037	doi
+4295539897e58143a1dbccfd2f00a279	2010	MW	10.3389/fnhum.2010.00168	The brain's cutting-room floor: segmentation of narrative cinema	Zacks	180	10.3389/fnhum.2010.00168	doi
+4295539897e581708a9bec4aee6687b1	2007	BI	10.1038/nn1954	Learning the value of information in an uncertain world	Behrens	1984	10.1038/nn1954	doi
+4295539897e581fbbb52dd3834c25b6e	2017	MW,ML	10.1016/j.neuron.2017.06.041	Discovering event structure in continuous narrative perception and memory	Baldassano	994	10.1016/j.neuron.2017.06.041	doi
+42a5539897e5810ebd38fe7341c00657	2018	MC	10.1016/j.neuroimage.2018.02.061	Characterization of the hemodynamic response function across the majority of human cerebral cortex	Taylor	98	10.1016/j.neuroimage.2018.02.061	doi
+42a5539897e5819db5a0c1f3c5bfa822	2020	ML	10.1073/pnas.2003383117	Hierarchical dynamics as a macroscopic organizing principle of the human brain	Raut	342	10.1073/pnas.2003383117	doi
+43b7b5eb06fe488f995c4142dc01f0b7	2023	RV,MW	10.1093/scan/nsad063	Probing neurodynamics of experienced emotions: a Hitchhiker's guide to film fMRI	Morgenroth	25	10.1093/scan/nsad063	doi
+50814dfa919b47649bf2670ca7a1d2a7	2012	MW	10.1073/pnas.1206095109	Emotions promote social interaction by synchronizing brain activity across individuals	Nummenmaa	513	10.1073/pnas.1206095109	doi
+55a1f5fd24bb46eca51cced28fed6937	2004	NE,MW	10.1016/j.neuroimage.2003.10.017	Neural correlates of humor detection and appreciation	Moran	175	10.1016/j.neuroimage.2003.10.017	doi
+57719abaa0e84431b87d3037ab82b419	2016	NE,MW	10.1038/srep27741	Brain hemodynamic activity during viewing and re-viewing of comedy movies explained by experienced humor	Jaaskelainen	53	10.1038/srep27741	doi
+58e47c3f137c45fa99bdb8ae18de0963	2012	NE,BM	10.1016/j.neuroimage.2011.11.019	Large-scale brain networks emerge from dynamic processing of musical timbre, key and rhythm	Alluri	329	10.1016/j.neuroimage.2011.11.019	doi
+59746442bab9411a8c4c2658bdfc3647	2021	MW	10.1002/brb3.2334	Time-varying measures of cerebral network centrality correlate with visual saliency during movie watching	Ogawa	7	10.1002/brb3.2334	doi
+5a64e0ba85ac44458746102d77054204	2021	MW	10.1016/j.neuroimage.2021.117963	Movie-watching outperforms rest for functional connectivity-based prediction of behavior	Finn	333	10.1016/j.neuroimage.2021.117963	doi
+5b3a24d500944d7ab141413ec49be961	2024	MW	10.1002/hbm.26802	Inter- and intra-subject similarity in network functional connectivity across a full narrative movie	Mochalski	7	10.1002/hbm.26802	doi
+5d6499bfa2634e76bec8b0303a290627	2020	RV,MW	10.1016/j.neuroimage.2020.116828	Idiosynchrony: From shared responses to individual differences during naturalistic neuroimaging	Finn	311	10.1016/j.neuroimage.2020.116828	doi
+7792757548244a7ca456070bd5b3d1fb	2021	MW	10.1016/j.neuroimage.2021.117926	Consistency of functional connectivity across different movies	Tian	35	10.1016/j.neuroimage.2021.117926	doi
+80a860d71977422487aa6d6b9046608f	2022	RV,MW	10.1007/s00429-022-02522-w	Dynamic and stationary brain connectivity during movie watching as revealed by functional MRI	Di	13	10.1007/s00429-022-02522-w	doi
+8469f7fa9e0442c7a6b786fb686c103b	2020	BI,MW	10.1111/desc.12863	Development of predictive responses in theory of mind brain regions	Richardson	56	10.1111/desc.12863	doi
+887bdd23fe624dc1bece98df51ed7ecf	2014	MW,NE	10.1016/j.neuroimage.2014.07.063	Emotional speech synchronizes brains across listeners and engages large-scale dynamic brain networks	Nummenmaa	142	10.1016/j.neuroimage.2014.07.063	doi
+91cf11909b804fbea21052b31d713810	2008	MW		Inter-Subject Synchronization of Prefrontal Cortex Hemodynamic Activity During Natural Viewing	Jaaskelainen			title
+95c02cadb3504248a6385cbb514734a3	2017	NE,ML,MW	10.1523/JNEUROSCI.0688-16.2017	Social laughter triggers endogenous opioid release in humans	Manninen	190	10.1523/JNEUROSCI.0688-16.2017	doi
+980e40629c9a44bfbd25982b1776d9d4	2020	MW	10.1016/j.neuroimage.2020.117258	Distinct dimensions of emotion in the human brain and their representation on the cortical surface	Koide-Majima	55	10.1016/j.neuroimage.2020.117258	doi
+9e16ebf0ff9a478ea54f0b03429c32f8	2023	MW	10.1101/2023.10.12.562025	Resilience-driven neural synchrony during naturalistic movie watching	Ye	3	10.1101/2023.10.12.562025	doi
+9f5e2a6a416c4c2db1ebe7185c1ad284	2011	NE,MW	10.1371/journal.pone.0022343	Film Excerpts Shown to Specifically Elicit Various Affects Lead to Overlapping Activation Foci	Karama	37	10.1371/journal.pone.0022343	doi
+9ff14dbd80714f6faadbb80197c8c475	2023	NE,MW	10.1016/j.neuroimage.2023.120316	Arousal modulates the amygdala-insula reciprocal connectivity during naturalistic emotional movie watching	Wang	21	10.1016/j.neuroimage.2023.120316	doi
+a50d38a466ba4251a2047e821b17d2df	2024	DS,PM,MW	10.1038/s41597-024-03029-1	Multimodal single-neuron, intracranial EEG, and fMRI brain responses during movie watching in human patients	Keles	25	10.1038/s41597-024-03029-1	doi
+aae7c0337782420b874ab8c344326658	2023	RV,MW	10.1007/s11682-022-00740-8	Are inter-subject functional correlations consistent across different movies?	Ye	6	10.1007/s11682-022-00740-8	doi
+ac0f3f0b82c64f05aa503c8b249865ed	2021	RV,MW	10.1016/j.neuroimage.2020.117445	Movies and narratives as naturalistic stimuli in neuroimaging	Jaaskelainen	198	10.1016/j.neuroimage.2020.117445	doi
+ad7df1a6c738401d92644bd31775ade2	2013	RV,BM	10.1126/science.1238411	Structural and Functional Brain Networks: From Connections to Cognition	Park	2069	10.1126/science.1238411	doi
+ae1d180eb93343f2a06c0300216afed6	2004	MW	10.1126/science.1089506	Intersubject Synchronization of Cortical Activity During Natural Vision	Hasson	1732	10.1126/science.1089506	doi
+b612c943e34e462c804acbc9817084ff	2021	RV,MW	10.3389/fnhum.2021.675068	Naturalistic Stimuli in Affective Neuroimaging	Saarimaki	160	10.3389/fnhum.2021.675068	doi
+b7fb0a15f06f45889727a15c35b1d2b1	2016	NE,MW	10.1093/cercor/bhv086	Discrete Neural Signatures of Basic Emotions	Saarimaki	373	10.1093/cercor/bhv086	doi
+bc391703297b49caa7049fcfba731136	2014	NE	10.1002/hbm.22242	Irony comprehension: Social conceptual knowledge and emotional response	Akimoto	54	10.1002/hbm.22242	doi
+ca430cfbb48848739b9aa930ab1b7248	2009	MW,ML	10.1177/0269881109105456	Attenuation of cue-induced smoking urges and brain reward activity in smokers treated successfully with bupropion	Weinstein	27	10.1177/0269881109105456	doi
+d13e0600ad9444129862818ecb5b6cf0	2020	MW	10.1038/s41467-020-18717-w	Movie viewing elicits rich and reliable brain state dynamics	van der Meer	248	10.1038/s41467-020-18717-w	doi
+e9a27b3137ca4eeabe4cb7215b14fe51	2023	MW	10.1007/s11682-023-00785-3	The abilities of movie-watching functional connectivity in individual identifications and individualized predictions	Guan	6	10.1007/s11682-023-00785-3	doi
+f092f539cd3d4efb8b4e44b2efb36ed2	1996	ML,MW	10.1073/pnas.93.15.8016	Amygdala activity at encoding correlated with long-term, free recall of emotional information	Cahill	695	10.1073/pnas.93.15.8016	doi
+f722dd1caff441739185af703b8dcfea	2019	RV	10.1016/j.tics.2019.05.004	Naturalistic Stimuli in Neuroscience: Critically Acclaimed	Sonkusare	693	10.1016/j.tics.2019.05.004	doi
