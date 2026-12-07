@@ -1867,7 +1867,7 @@ def guide_table(co, st, st_transitions=None, guides=(.01, .06), min_occ=0.01, in
 # -- Supplementary Table: mean, VPC task, VPC person and class of every property -----------------
 VPC_CLASSES = ("invariant", "person-specific", "task-specific", "person- and task-specific")
 _SUPP_FAMILIES = {"dynamics": "Dynamic metrics", "occupancy": "Occupancy",
-                  "transitions": r"Transitions $\boldsymbol{p(j\mid i)}$"}
+                  "transitions": r"Transitions $p(j\mid i)$"}
 _SUPP_NAMES = {"switch_rate": "Switch rate", "entropy_rate_bits": "Entropy rate (bits)",
                "mean_dwell_s": "Mean dwell time (s)", "dispersion": "Dispersion",
                "n_distinct_transitions": "Number of distinct transitions",
@@ -1952,38 +1952,41 @@ def _supp_ci(v, lo, hi):
     return rf"{v:.2f}$^{{\dagger}}$" if _ci_degenerate(lo, hi) else f"{v:.2f} [{lo:.2f}, {hi:.2f}]"
 
 
-def vpc_supp_tex(rows, hi=.06, label="tab:vpc", fontsize=r"\scriptsize", stretch=0.72):
-    """The LaTeX of the supplementary table, on one page: `fontsize` and `stretch` (the row
-    spacing, \\arraystretch) are the two knobs if it does not fit."""
+def vpc_supp_tex(rows, hi=.06, label="tab:vpc", fontsize=r"\footnotesize", stretch=0.85,
+                 max_height=0.86):
+    """The LaTeX of the supplementary table: the measure (dynamic metrics / occupancy / transitions)
+    as its own column, named once per block, and the whole table scaled to the page (adjustbox:
+    \\usepackage{adjustbox} in the preamble). `fontsize`, `stretch` (row spacing) and `max_height`
+    (share of \\textheight) are the knobs."""
     lines = []
-    for fam, g in rows.groupby("family", sort=False):
-        lines.append(rf"\multicolumn{{5}}{{l}}{{\textbf{{\textit{{{_SUPP_FAMILIES.get(fam, fam)}}}}}}} \\")
-        for _, r in g.iterrows():
+    for n, (fam, g) in enumerate(rows.groupby("family", sort=False)):
+        if n:
+            lines.append(r"\midrule")
+        for k, (_, r) in enumerate(g.iterrows()):
             lines.append(" & ".join([
+                _SUPP_FAMILIES.get(fam, fam) if k == 0 else "",
                 _supp_label(r["variable"]), _supp_mean(r["mean"], r["variable"]),
                 _supp_ci(r["VPC task"], r.get("task_lo", np.nan), r.get("task_hi", np.nan)),
                 _supp_ci(r["VPC person"], r.get("person_lo", np.nan), r.get("person_hi", np.nan)),
                 r["class"]]) + r" \\")
     caption = (
-        r"\textbf{Mean value and variance partition of every brain-state property.} "
-        r"Mean: each cohort's mean over all its tasks, every cohort weighted equally (as in "
-        r"Fig.~\ref{fig:stable}e); for transitions, $p(j\mid i)$ of the reference graph. "
-        r"VPC: proportion of within-cohort variance attributable to the task or to the participant, "
-        r"with its 95\% CI (mixed model; see Methods, `Cross-cohort analyses'). $^{\dagger}$No "
-        r"interval: a variance component of the model was estimated at zero, where the interval "
-        r"cannot be estimated. Class, from the "
-        rf"conventional bound of a medium effect ({hi:g})~\cite{{Cohen_2013}}: invariant, both VPCs "
-        rf"$<{hi:g}$; person-specific, $\mathrm{{VPC}}_{{\mathrm{{person}}}}\geq{hi:g}$ only; task-specific, "
-        rf"$\mathrm{{VPC}}_{{\mathrm{{task}}}}\geq{hi:g}$ only; person- and task-specific, both $\geq{hi:g}$. "
-        r"Rows ordered by property, class and mean.")
+        r"\textbf{Mean value and variance of every brain-state property.} "
+        r"Mean: each cohort's mean over all its tasks. "
+        r"VPC: proportion of within-cohort variance attributable to the task or to the participant. "
+        r"$^{\dagger}$No interval: a variance component of the model was estimated at zero, where "
+        r"the interval cannot be estimated. "
+        rf"Classes: invariant, both VPCs $<{hi:g}$; person-specific, "
+        rf"$\mathrm{{VPC}}_{{\mathrm{{person}}}}\geq{hi:g}$ only; task-specific, "
+        rf"$\mathrm{{VPC}}_{{\mathrm{{task}}}}\geq{hi:g}$ only; person- and task-specific, both $\geq{hi:g}$.")
     return "\n".join([
-        r"\begin{table}[p]", r"\centering", fontsize, r"\captionsetup{font=footnotesize}",
-        r"\setlength{\tabcolsep}{4pt}", rf"\renewcommand{{\arraystretch}}{{{stretch}}}",
+        r"\begin{table}[p]", r"\centering", r"\captionsetup{font=footnotesize}",
         rf"\caption{{{caption}}}", rf"\label{{{label}}}",
-        r"\begin{tabular}{lrlll}", r"\toprule",
-        r"Property & Mean & $\mathrm{VPC}_{\mathrm{task}}$ [95\% CI] & "
+        rf"\begin{{adjustbox}}{{max width=\textwidth, max totalheight={max_height:g}\textheight, center}}",
+        fontsize, r"\setlength{\tabcolsep}{5pt}", rf"\renewcommand{{\arraystretch}}{{{stretch}}}",
+        r"\begin{tabular}{llrlll}", r"\toprule",
+        r"Measure & Property & Mean & $\mathrm{VPC}_{\mathrm{task}}$ [95\% CI] & "
         r"$\mathrm{VPC}_{\mathrm{person}}$ [95\% CI] & Class \\",
-        r"\midrule", *lines, r"\bottomrule", r"\end{tabular}", r"\end{table}", ""])
+        r"\midrule", *lines, r"\bottomrule", r"\end{tabular}", r"\end{adjustbox}", r"\end{table}", ""])
 
 
 def vpc_supplementary_table(co, st, st_transitions=None, guides=True, out_dir=None, **tex):

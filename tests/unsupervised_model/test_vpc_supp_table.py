@@ -61,10 +61,11 @@ def test_tex_has_every_row_and_compiles_shape():
     tex = cp.vpc_supp_tex(r, .06)
     body = [l for l in tex.splitlines() if l.endswith(r"\\") and "&" in l and "Property" not in l]
     assert len(body) == len(r)
-    assert tex.count(r"\multicolumn{5}") == 3
-    assert r"\label{tab:vpc}" in tex and r"\scriptsize" in tex
+    assert tex.count(r"\midrule") == 3                                # header + between the 3 measures
+    assert r"\label{tab:vpc}" in tex and r"\begin{adjustbox}" in tex
     assert "9.9" in tex                                                # mean dwell, one decimal
-    assert all(l.count("&") == 4 for l in body)
+    assert all(l.count("&") == 5 for l in body)
+    assert body[0].startswith("Dynamic metrics & ") and body[1].startswith(" & ")
 
 
 def test_reference_edges_filter():
