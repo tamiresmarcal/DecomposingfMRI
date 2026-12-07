@@ -5,6 +5,7 @@
 #
 #   sbatch slurm/neurobio_null.sbatch                          # Burt, the notebook's N_NULLS (10,000)
 #   sbatch slurm/neurobio_null.sbatch -- --n-nulls 1000        # quicker check
+#   sbatch slurm/neurobio_null.sbatch -- --cohorts all         # every cohort (figures in 04_burt_all)
 #
 # Output: notebooks/figures/04_burt/{4_0,4_1,4_2,4_2_2}.png, and the tables in a
 # contextualization/<run>_burt/ directory. The Moran run and figures are not touched.

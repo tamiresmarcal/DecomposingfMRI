@@ -46,10 +46,10 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--null", default="burt", choices=["burt", "moran"])
     ap.add_argument("--n-nulls", type=int, default=None, help="default: the notebook's N_NULLS")
-    ap.add_argument("--out", type=Path, default=None, help="default: notebooks/figures/04_<null>")
+    ap.add_argument("--out", type=Path, default=None, help="default: notebooks/figures/04_<null>[_all]")
+    ap.add_argument("--cohorts", choices=["train", "all"], default=None,
+                    help="override the notebook's COHORTS (default: the notebook's own)")
     a = ap.parse_args()
-    out = a.out or REPO / "notebooks" / "figures" / f"04_{a.null}"
-    out.mkdir(parents=True, exist_ok=True)
 
     if a.null == "burt":
         import brainsmash  # noqa: F401  -- fail now, not after hours of tables
@@ -74,6 +74,11 @@ def main() -> int:
     run(pick(code, "import sys"), "setup")
     ns["display"] = lambda *x, **k: None
     run(pick(code, "STATES"), "Parameters")
+    if a.cohorts:
+        ns["COHORTS"] = a.cohorts
+    out = a.out or REPO / "notebooks" / "figures" / (
+        f"04_{a.null}" + ("_all" if ns.get("COHORTS") == "all" else ""))
+    out.mkdir(parents=True, exist_ok=True)
     ns["NULL"] = a.null
     if a.n_nulls:
         ns["N_NULLS"] = a.n_nulls
