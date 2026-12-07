@@ -1172,7 +1172,8 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
                 chance=True, chance_margin=1.0, font=1.3, diagram_fs=1.6, gap=1.0, strip="horizontal",
                 line_colour=None, other_colour=None,
                 dyn_order=("mean_dwell_s", "n_distinct_transitions", "dispersion", "switch_rate",
-                           "entropy_rate_bits"), column_width=3.6, fontsize_a=None, fontsize_bc=None, fontsize_d=None, name="figure2"):
+                           "entropy_rate_bits"), column_width=3.6, fontsize_a=None, fontsize_bc=None, fontsize_d=None, width=12.0,
+                name="figure2"):
     """Figure 2, no titles or panel letters (added by hand):
     top, one strip of 8 + 5 small horizontal plots of the same size -- the occupancy of each state,
     a gap, then each dynamic metric -- each cohort's mean and 95% CI over its people (every task
@@ -1188,7 +1189,8 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
     cohorts side by side, a little taller) | "column" (a, b and c on one row of the same height: a a
     column of 13 stacked plots, b and c square, a + b + c as wide as d; column_width, the width of
     a in inches; fontsize_a, fontsize_bc, fontsize_d: the font size, in points, of every text in a, in b and c, and in d
-    (any strip; None: as drawn); the
+    (any strip; None: as drawn); width: the width of a, b + c and d in inches (strip "horizontal" /
+    "vertical"); the fonts are in points, so a wider figure makes them look smaller; the
     diagrams cropped to what they draw).
     chance=False: the probability filter alone (version 1), every line in line_colour; True (version
     2): also the destination's size -- self-transitions included (p(i | i) against occ_i) -- lines
@@ -1229,7 +1231,7 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
                               font, column_width, fontsize_a, fontsize_bc, fontsize_d)
     else:
         fig = _figure2_strip(co, st, st_transitions, G, cohorts, col, dyns, draw_diagram, guides, transitions,
-                             font, gap, vertical, fontsize_a, fontsize_bc, fontsize_d)
+                             font, gap, vertical, fontsize_a, fontsize_bc, fontsize_d, W=width)
     co.figure2_edges = {"frequent": freq, "rare": rare}
     lab = lambda a, b: f"{names[a]} -> {names[b]} ({T_ref[a, b]:.3f}"
     for what, E, L, M, tag in (("frequent", freq, freq_loops, pref, "preferred"),
@@ -1247,7 +1249,7 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
 
 
 def _figure2_strip(co, st, st_transitions, G, cohorts, col, dyns, draw_diagram, guides, transitions, font, gap,
-                   vertical, fontsize_a=None, fontsize_bc=None, fontsize_d=None, W=17.0, Ha=None, Hd=None,
+                   vertical, fontsize_a=None, fontsize_bc=None, fontsize_d=None, W=12.0, Ha=None, Hd=None,
                    marg=.5, legend_h=.9, vgap=.9):
     """Figure 2 with the top strip (strip = "horizontal" / "vertical"): a, b + c and d one under the
     other, all W inches wide; b and c squares of W / 2, cropped to their drawing; Ha, Hd the heights
