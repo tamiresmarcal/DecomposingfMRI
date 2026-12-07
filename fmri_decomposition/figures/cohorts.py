@@ -1913,18 +1913,31 @@ def vpc_supp_rows(tab, means, T, hi=.06):
     t["_f"] = t["family"].map({"dynamics": 0, "occupancy": 1, "transitions": 2}).fillna(3)
     t["_c"] = t["class"].map({c: i for i, c in enumerate(VPC_CLASSES)})
     t["_m"] = -t["mean"].fillna(-np.inf)
-    return t.sort_values(["_f", "_c", "_m"]).drop(columns=["_f", "_c", "_m"]).reset_index(drop=True)
+    t["_s"] = (~t["variable"].astype(str).str.endswith("_fit")).astype(int)   # a family's summary first
+    return (t.sort_values(["_f", "_s", "_c", "_m"]).drop(columns=["_f", "_s", "_c", "_m"])
+             .reset_index(drop=True))
+
+
+def _supp_name(k):
+    """A state's name as the manuscript writes it: lower case, "and" for "&" (a column break in LaTeX)."""
+    return sn.label(k, "name").replace(" & ", " and ").replace("&", " and ").lower()
 
 
 def _supp_label(v):
     v = str(v)
-    nm = lambda k: sn.label(k, "name")
+    cap = lambda s: s[:1].upper() + s[1:]
     if v.startswith("occ_"):
-        return nm(v[4:])
+        return cap(_supp_name(v[4:]))
     if "->" in v:
         a, b = v.split("->")
-        return rf"{nm(a)} $\rightarrow$ {nm(b)}"
+        return cap(rf"{_supp_name(a)} $\rightarrow$ {_supp_name(b)}")
     return _SUPP_NAMES.get(v, v.replace("_", " "))
+
+
+#: an interval the delta method could not estimate: a variance component at the boundary gives
+#: [v, v] (zero width) or [0, 1] (no information); the table shows the VPC alone for those
+def _ci_degenerate(lo, hi):
+    return (not (np.isfinite(lo) and np.isfinite(hi))) or (hi - lo < 0.005) or (lo <= 0.005 and hi >= 0.75)
 
 
 def _supp_mean(v, var):
@@ -1936,7 +1949,7 @@ def _supp_mean(v, var):
 def _supp_ci(v, lo, hi):
     if not np.isfinite(v):
         return "--"
-    return f"{v:.2f} [{lo:.2f}, {hi:.2f}]" if np.isfinite(lo) and np.isfinite(hi) else f"{v:.2f}"
+    return f"{v:.2f}" if _ci_degenerate(lo, hi) else f"{v:.2f} [{lo:.2f}, {hi:.2f}]"
 
 
 def vpc_supp_tex(rows, hi=.06, label="tab:vpc", fontsize=r"\scriptsize", stretch=0.78):
@@ -1956,7 +1969,9 @@ def vpc_supp_tex(rows, hi=.06, label="tab:vpc", fontsize=r"\scriptsize", stretch
         r"Mean: each cohort's mean over all its tasks, every cohort weighted equally (as in "
         r"Fig.~\ref{fig:stable}e); for transitions, $p(j\mid i)$ of the reference graph. "
         r"VPC: proportion of within-cohort variance attributable to the task or to the participant, "
-        r"with its 95\% CI (mixed model; see Methods, `Cross-cohort analyses'). Class, from the "
+        r"with its 95\% CI (mixed model; see Methods, `Cross-cohort analyses'); no interval is given "
+        r"where the variance component lay at the boundary and the interval could not be estimated. "
+        r"Class, from the "
         rf"conventional bound of a medium effect ({hi:g})~\cite{{Cohen_2013}}: shared, both VPCs "
         rf"$<{hi:g}$; participant, $\mathrm{{VPC}}_{{\mathrm{{person}}}}\geq{hi:g}$ only; task, "
         rf"$\mathrm{{VPC}}_{{\mathrm{{task}}}}\geq{hi:g}$ only; task and participant, both $\geq{hi:g}$. "

@@ -74,3 +74,18 @@ def test_reference_edges_filter():
     assert cp.reference_edges(T, edges, p_min=.15) == [(0, 1), (1, 2), (2, 0)]
     assert cp.reference_edges(T, edges, p_max=.10) == [(0, 2), (1, 0), (2, 1)]
     assert cp.reference_edges(T, edges, p_min=.1, p_max=.2) == [(0, 1), (0, 2), (1, 2)]
+
+
+def test_degenerate_ci_and_names():
+    assert cp._supp_ci(.42, .42, .42) == "0.42"
+    assert cp._supp_ci(.01, 0., 1.) == "0.01"
+    assert cp._supp_ci(.36, .30, .41) == "0.36 [0.30, 0.41]"
+
+
+def test_summary_row_first_in_its_family():
+    m, T = _means()
+    tab = pd.concat([_tab(), pd.DataFrame([dict(variable="transition_fit", family="transitions",
+                                                **{"VPC task": .05, "VPC person": .38})])],
+                    ignore_index=True)
+    r = cp.vpc_supp_rows(tab, m, T, .06)
+    assert r[r["family"] == "transitions"]["variable"].iloc[0] == "transition_fit"
