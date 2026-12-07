@@ -1187,7 +1187,8 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
     chance=False: the probability filter alone (version 1), every line in line_colour; True (version
     2): also the destination's size -- self-transitions included (p(i | i) against occ_i) -- lines
     preferred (b) / avoided (c) in every cohort in line_colour, the others in other_colour.
-    line_colour / other_colour: any matplotlib colour (default: the transitions' blue / light grey)."""
+    line_colour / other_colour: any matplotlib colour, or a pair (b, c) for one colour per diagram
+    (default: the transitions' blue / light grey). Loops take the same colours as the arrows."""
     from matplotlib.gridspec import GridSpec
 
     if strip not in ("horizontal", "vertical"):
@@ -1223,11 +1224,13 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
                loc="upper center", ncol=len(cohorts), frameon=False, fontsize=9, bbox_to_anchor=(.5, .995))
 
     gB = gs[1].subgridspec(1, 2, wspace=.05)
-    line = line_colour or FAMILY_COL["transitions"]
-    other = other_colour or hp.GREY
+    pair = lambda c, d: (tuple(c) if isinstance(c, (list, tuple)) else (c or d, c or d))
+    lines = pair(line_colour, FAMILY_COL["transitions"])     # (b, c): one colour each, or one for both
+    others = pair(other_colour, hp.GREY)
     for k_, (edges, loops, marks, kw) in enumerate([(freq, freq_loops, pref, {}),
                                                     (rare, rare_loops, avoid, dict(uniform=True))]):
         ax = fig.add_subplot(gB[k_])
+        line, other = lines[k_], others[k_]
         if chance:                                           # version 2: the size of the destination
             hp.diagram(ax, T_ref, o_ref, edges, 1.0, 1.0, fs=diagram_fs, room=diagram_fs, occ_labels=False,
                        loops=loops, hit_T=marks, colour=line, compare=True, base_colour=other, **kw)
