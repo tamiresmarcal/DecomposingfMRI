@@ -693,7 +693,8 @@ def diagram(ax, T, occ, edges, wmax, omax, compare=False, hit_T=None, hit_occ=No
     `colour`, with note_T / note_occ (pp) written beside them; an empty note is not written.
     fs = font scale, room = panel size scale (label boxes are measured in data units: fs / room).
     occ_labels=False: the state's name only, no time in state (shown elsewhere); loops=False: no
-    loop; uniform=True: every arrow thin and dashed, the same width (arrows too rare for width)."""
+    loop, or one bool per state (the loops kept); uniform=True: every arrow thin and dashed, the same
+    width (arrows too rare for width)."""
     K = len(occ)
     hit_T = np.zeros((K, K), bool) if hit_T is None else hit_T
     hit_occ = np.zeros(K, bool) if hit_occ is None else hit_occ
@@ -709,7 +710,7 @@ def diagram(ax, T, occ, edges, wmax, omax, compare=False, hit_T=None, hit_occ=No
     for k in range(K):                                        # loops and the states' labels first:
         u, r = pos[k] / np.linalg.norm(pos[k]), radius(occ[k])   # their places are fixed
         th = np.degrees(np.arctan2(u[1], u[0]))
-        if loops:
+        if (loops if np.ndim(loops) == 0 else loops[k]):     # loops: True / False / one bool per state
             ax.add_patch(Arc(pos[k] + u * (r + .045), .11, .11, theta1=th - 140, theta2=th + 140, zorder=2,
                              lw=.3 + 4.5 * T[k, k] / wmax,   # the arrows' rule
                              color=colour if hit_T[k, k] else base))
@@ -829,14 +830,33 @@ def dynamics_column(ax, dyn, side, colour, fs=1.0, icon=1.0, gap=1.0, pt=.01, aw
                     color=c, gid="scaled")
         y -= block + d
 
+def share_edges(T, occ, share=.5):
+    """The smallest set of transitions i != j that carries `share` of the moves between states:
+    flows occ_i * p(j | i), largest first, until their sum reaches `share` of all of them."""
+    K = len(occ)
+    off = [(a, b) for a in range(K) for b in range(K) if a != b]
+    flow = np.array([occ[a] * T[a, b] for a, b in off])
+    if flow.sum() <= 0:
+        return set()
+    order = np.argsort(-flow)
+    n = int(np.searchsorted(np.cumsum(flow[order]) / flow.sum(), share) + 1)
+    return {off[i] for i in order[:n]}
+
+
 def fig_graph(pooled, marks, cfg, refs, colours, title, meaning, name, dyn=None, fs=None, icon=None, gap=None, away=None,
-              grey_compared=True):
+              grey_compared=True, edge_rule="top", edge_share=.5, p_min=None):
     """Rows = Normal, then each phenotype; columns = tasks. pooled[(task, group)] = (p(j | i), occ, n).
     refs[(task, group)] = the panel it is compared with (its items in marks are highlighted in
     colours[(task, group)]); a panel without a ref is drawn as it is. grey_compared: the compared
     panels' other arrows in light grey (False: the same dark grey as Normal's). dyn (Study.dynamics_marks) adds
     each panel's dynamics as a column of symbols: left of the first task, right of the others. Every panel draws the Normal
-    group's edge_top strongest arrows of every task, plus its own highlighted ones, on ONE width scale."""
+    group's edge_top strongest arrows of every task, plus its own highlighted ones, on ONE width scale.
+    edge_rule, the arrows besides the highlighted ones (always drawn):
+      "top"   the cfg.edge_top strongest p(j | i) of Normal in each task (the former rule; loops all);
+      "share" the smallest set of Normal's transitions i != j carrying `edge_share` of its moves
+              between states (flow occ_i * p(j | i)), in each task -- the count as a share; loops all;
+      "p_min" each panel its own: arrows AND loops with p(j | i) >= p_min, a number or
+              {(task, group): number} (a panel not in the dict: no cut)."""
     fs = cfg.font_scale if fs is None else fs                  # the diagrams' own text, scaled here
     icon = cfg.dyn_icon if icon is None else icon
     gap = cfg.dyn_gap if gap is None else gap
@@ -846,7 +866,13 @@ def fig_graph(pooled, marks, cfg, refs, colours, title, meaning, name, dyn=None,
     tasks, groups = list(cfg.tasks), ["Normal", *cfg.targets]
     K = len(pooled[tasks[0], "Normal"][1])
     off = [(a, b) for a in range(K) for b in range(K) if a != b]
-    base = set().union(*(sorted(off, key=lambda e: -pooled[t, "Normal"][0][e])[:cfg.edge_top] for t in tasks))
+    if edge_rule == "top":
+        base = set().union(*(sorted(off, key=lambda e: -pooled[t, "Normal"][0][e])[:cfg.edge_top] for t in tasks))
+    elif edge_rule == "share":
+        base = set().union(*(share_edges(*pooled[t, "Normal"][:2], edge_share) for t in tasks))
+    elif edge_rule != "p_min":
+        raise SystemExit('edge_rule must be "top", "share" or "p_min"')
+    cut = (lambda t, g: (p_min.get((t, g)) if isinstance(p_min, dict) else p_min))
     panels = {}
     for t in tasks:
         for g in groups:
@@ -860,22 +886,30 @@ def fig_graph(pooled, marks, cfg, refs, colours, title, meaning, name, dyn=None,
                     else:
                         k = int(r.variable.split("_")[1])
                         hO[k], nO[k] = True, r.note
-            panels[t, g] = (hT, hO, nT, nO, sorted(base | {e for e in off if hT[e]}))
-    wmax = max(pooled[k][0][e] for k, p in panels.items() for e in p[4])
+            if edge_rule == "p_min":
+                c = cut(t, g)
+                T_ = pooled[t, g][0]
+                own = {e for e in off if c is None or T_[e] >= c}
+                loop_keep = np.ones(K, bool) if c is None else (np.diag(T_) >= c) | np.diag(hT)
+            else:
+                own, loop_keep = base, np.ones(K, bool)
+            panels[t, g] = (hT, hO, nT, nO, sorted(own | {e for e in off if hT[e]}), loop_keep)
+    wmax = max((pooled[k][0][e] for k, p in panels.items() for e in p[4]),
+               default=max(float(np.diag(pooled[k][0]).max()) for k in panels))
     omax = max(pooled[k][1].max() for k in panels)
     out = EDGE + .16 * away + .6                              # the panel's outer edge with the dynamics
     w = 4.6 + (out - 1.6) * 1.15 if dyn is not None else 4.6
     fig, axes = plt.subplots(len(groups), len(tasks), squeeze=False, figsize=_size(cfg, w * len(tasks), 5.3 * len(groups) + .6))
     for (i, g), (j, t) in ((a, b) for a in enumerate(groups) for b in enumerate(tasks)):
         T, occ, n = pooled[t, g]
-        hT, hO, nT, nO, edges = panels[t, g]
+        hT, hO, nT, nO, edges, loop_keep = panels[t, g]
         who = "Normal on both scales" if g == "Normal" else f"{g}, {cfg.case_from}+"
         ref = refs.get((t, g))
         if dyn is not None:
             columns.append((axes[i, j], dyn[(dyn["task"] == t) & (dyn["group"] == g)], -1 if j == 0 else 1,
                             colours.get((t, g), INK2) if ref is not None else INK2))
         if ref is None:
-            diagram(axes[i, j], T, occ, edges, wmax, omax, fs=fs, room=room)
+            diagram(axes[i, j], T, occ, edges, wmax, omax, fs=fs, room=room, loops=loop_keep)
             axes[i, j].set_title(f"{t} · {who} (n={n})", fontsize=9.5)
             if dyn is not None:
                 axes[i, j].set_xlim(*((-out, 1.6) if j == 0 else (-1.6, out)))
@@ -883,7 +917,7 @@ def fig_graph(pooled, marks, cfg, refs, colours, title, meaning, name, dyn=None,
         # against another group, the rest goes grey; against the same group in the other task, it
         # stays dark: the Normal diagram is still itself, only its changes are marked
         diagram(axes[i, j], T, occ, edges, wmax, omax, compare=grey_compared and ref[1] != g, hit_T=hT, hit_occ=hO, note_T=nT,
-                note_occ=nO, colour=colours[t, g], fs=fs, room=room)
+                note_occ=nO, colour=colours[t, g], fs=fs, room=room, loops=loop_keep)
         vs = ref[0] if ref[1] == g else ref[1]
         axes[i, j].set_title(f"{t} · {who} (n={n}) vs {vs}", fontsize=9.5)
         if dyn is not None:

@@ -118,5 +118,25 @@ def test_reference_sds_equal_cohort_weight():
 
 def test_frequent_rare_edges():
     T = np.array([[.70, .25, .05], [.005, .80, .195], [.01, .30, .69]])
-    hi, lo = cp.frequent_rare_edges(T, p_high=.2, p_low=.01)
-    assert hi == [(0, 1), (2, 1)] and lo == [(1, 0), (2, 0)]       # loops never counted
+    (hi, _), (lo, _) = cp.frequent_rare_edges(T, p_high=.2, p_low=.01)
+    assert hi == [(0, 1), (2, 1)] and lo == [(1, 0), (2, 0)]       # arrows i != j; loops apart
+
+
+def test_frequent_rare_include_loops():
+    T = np.array([[.70, .25, .05], [.005, .80, .195], [.01, .30, .69]])
+    (hi, hl), (lo, ll) = cp.frequent_rare_edges(T, p_high=.2, p_low=.01)
+    assert list(hl) == [True, True, True] and list(ll) == [False, False, False]
+
+
+def test_chance_marks_both_directions():
+    T = np.array([[.6, .35, .05], [.2, .6, .2], [.2, .2, .6]])
+    o = np.array([1 / 3] * 3)
+    pref, avoid = cp.chance_marks({"a": (T, o)}, 1.2)   # row 1 sits at chance (ratio 1)
+    assert pref[0, 1] and avoid[0, 2] and not pref[1, 0] and not avoid[1, 0]
+
+
+def test_share_edges_counts_as_a_share():
+    from fmri_decomposition.figures import hads as hp
+    T = np.array([[.6, .3, .1], [.2, .7, .1], [.05, .05, .9]])
+    assert hp.share_edges(T, np.array([.4, .4, .2]), .5) == {(0, 1), (1, 0)}
+    assert len(hp.share_edges(T, np.array([.4, .4, .2]), 1.0)) == 6

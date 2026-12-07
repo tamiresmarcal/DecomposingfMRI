@@ -1085,23 +1085,68 @@ def fig_figure3(co, st, tier_variables=None, font=1.45, diagram_fs=2.0, occupanc
 
 
 def frequent_rare_edges(T_ref, p_high=.1, p_low=.01):
-    """The two diagrams of Figure 2: (frequent, rare) transitions i != j of the reference graph,
-    p(j | i) >= p_high and p(j | i) <= p_low."""
+    """The two diagrams of Figure 2 from the reference graph, self-transitions included:
+    (frequent arrows i != j, frequent loops), (rare arrows, rare loops) -- p(j | i) >= p_high and
+    p(j | i) <= p_low. The loops are one bool per state."""
     K = len(T_ref)
     off = [(a, b) for a in range(K) for b in range(K) if a != b]
-    return (sorted(e for e in off if T_ref[e] >= p_high), sorted(e for e in off if T_ref[e] <= p_low))
+    d = np.diag(T_ref)
+    return ((sorted(e for e in off if T_ref[e] >= p_high), d >= p_high),
+            (sorted(e for e in off if T_ref[e] <= p_low), d <= p_low))
+
+
+def chance_ratio(T, o):
+    """K x K: (p(j | i) / (1 - p(i | i))) / (occ_j / (1 - occ_i)) -- above 1, j is preferred once i is
+    left; below 1, avoided (Figure 2e's rule). NaN on the diagonal and where undefined."""
+    K = len(o)
+    R = np.full((K, K), np.nan)
+    for a in range(K):
+        for b in range(K):
+            if a != b and T[a, a] < 1 and o[a] < 1 and o[b] > 0:
+                R[a, b] = (T[a, b] / (1 - T[a, a])) / (o[b] / (1 - o[a]))
+    return R
+
+
+def chance_marks(graphs, margin=1.0):
+    """(preferred, avoided): K x K bool, in EVERY cohort ratio > margin / ratio < 1 / margin.
+    graphs: {cohort: (p(j | i), occupancy, ...)}."""
+    Rs = [chance_ratio(g[0], g[1]) for g in graphs.values()]
+    pref = np.all([np.nan_to_num(R, nan=0) > margin for R in Rs], axis=0)
+    avoid = np.all([np.nan_to_num(R, nan=np.inf) < 1 / margin for R in Rs], axis=0)
+    return pref, avoid
+
+
+def _strip_panel(ax, G, cohorts, col, v, first, xlim=None, xlabel=None):
+    """One horizontal plot of the top strip: each cohort's mean and 95% CI over its people."""
+    for j, c in enumerate(cohorts):
+        x = G[c][v].dropna()
+        h = stats.t.ppf(.975, max(len(x) - 1, 1)) * x.std(ddof=1) / np.sqrt(len(x)) if len(x) > 1 else np.nan
+        ax.plot([x.mean() - h, x.mean() + h], [j, j], color=col[c], lw=1.3)
+        ax.plot(x.mean(), j, "o", ms=4, color=col[c])
+    ax.set_ylim(len(cohorts) - .4, -.6)
+    ax.set_yticks([])
+    if xlim is not None and np.all(np.isfinite(xlim)):
+        ax.set_xlim(*xlim)
+    ax.set_xlabel(xlabel or nice(v), fontsize=8)
+    for sp in ("top", "right", "left"):
+        ax.spines[sp].set_visible(False)
+    ax.tick_params(labelsize=7)
+    ax.locator_params(axis="x", nbins=3)
 
 
 def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, transitions="median",
-                font=1.3, diagram_fs=1.6, gap=.6, name="figure2"):
+                chance=True, chance_margin=1.0, font=1.3, diagram_fs=1.6, gap=1.0, name="figure2"):
     """Figure 2, no titles or panel letters (added by hand):
-    top, one strip of horizontal plots -- occupancy of each state, then each dynamic metric -- each
-    cohort's mean and 95% CI over its people (every task pooled), a gap between the two blocks;
-    middle, the reference graph (weights as Figure 2e) twice: the frequent transitions,
-    p(j | i) >= p_high, widths as p(j | i) and the loops; the rare ones, p(j | i) <= p_low, thin
-    dashed arrows of one width and no loops. The circles keep their area (time in state) but carry
-    the names only, the time in state being in the strip above;
-    bottom, VPC task x VPC person (the mixed models; st = mixed_tables' first table)."""
+    top, one strip of 8 + 5 small horizontal plots of the same size -- the occupancy of each state,
+    a gap, then each dynamic metric -- each cohort's mean and 95% CI over its people (every task
+    pooled), the cohorts in a legend;
+    middle, the reference graph (weights as Figure 2e) twice, self-transitions included in the rule:
+    the frequent transitions, p(j | i) >= p_high (widths as p, the loops that pass), and the rare
+    ones, p(j | i) <= p_low (thin dashed arrows of one width). chance=True colours, in the frequent
+    diagram, the arrows preferred over chance in every cohort and, in the rare one, those avoided in
+    every cohort (Figure 2e's ratio, > chance_margin / < 1 / chance_margin); the others stay grey.
+    The circles keep their area but carry the names only (the time in state is in the strip);
+    bottom, VPC task x VPC person (st = mixed_tables' first table)."""
     from matplotlib.gridspec import GridSpec
 
     cfg, K = co.cfg, co.cfg.K
@@ -1111,71 +1156,52 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
     graphs = {c: co._graph(d.mean(numeric_only=True)) for c, d in G.items()}
     T_ref = np.mean([g[0] for g in graphs.values()], axis=0)
     o_ref = np.mean([g[1] for g in graphs.values()], axis=0)
-    frequent, rare = frequent_rare_edges(T_ref, p_high, p_low)
+    (freq, freq_loops), (rare, rare_loops) = frequent_rare_edges(T_ref, p_high, p_low)
+    pref, avoid = chance_marks(graphs, chance_margin)
 
-    fig = plt.figure(figsize=(17, 19))
-    gs = GridSpec(3, 1, figure=fig, height_ratios=[.42, 1, 1.05], hspace=.18)
+    fig = plt.figure(figsize=(18, 19))
+    gs = GridSpec(3, 1, figure=fig, height_ratios=[.3, 1, 1.05], hspace=.16)
     nd = len(co.dyn)
-    gA = gs[0].subgridspec(1, nd + 2, width_ratios=[2.2, gap] + [1] * nd, wspace=.45)
-
-    def ci(x):
-        x = x.dropna()
-        h = stats.t.ppf(.975, max(len(x) - 1, 1)) * x.std(ddof=1) / np.sqrt(len(x)) if len(x) > 1 else np.nan
-        return x.mean(), h
-
+    gA = gs[0].subgridspec(1, K + nd + 1, width_ratios=[1] * K + [gap] + [1] * nd, wspace=.35)
+    occ_max = max(float(np.nanmax([G[c][co.occ].mean().max() for c in cohorts])) * 1.4, .1)
     names = [sn.label(k, "name") if sn.active() else f"S{k}" for k in range(K)]
-    axo = fig.add_subplot(gA[0])                             # occupancy: states down, cohorts as dots
-    off_c = np.linspace(-.25, .25, len(cohorts)) if len(cohorts) > 1 else [0]
-    for j, c in enumerate(cohorts):
-        for k, v in enumerate(co.occ):
-            m, h = ci(G[c][v])
-            y = k + off_c[j]
-            axo.plot([m - h, m + h], [y, y], color=col[c], lw=1.2)
-            axo.plot(m, y, "o", ms=3.5, color=col[c])
-    axo.set_yticks(range(K))
-    axo.set_yticklabels(names, fontsize=8)
-    axo.invert_yaxis()
-    axo.set_xlim(0, max(.35, float(np.nanmax(o_ref)) * 1.3))
-    axo.set_xlabel("occupancy", fontsize=8)
-    for sp in ("top", "right"):
-        axo.spines[sp].set_visible(False)
-    axo.tick_params(labelsize=7)
-    for r_, v in enumerate(co.dyn):                          # one horizontal plot per dynamic metric
-        axd = fig.add_subplot(gA[r_ + 2])
-        for j, c in enumerate(cohorts):
-            m, h = ci(G[c][v])
-            axd.plot([m - h, m + h], [j, j], color=col[c], lw=1.3)
-            axd.plot(m, j, "o", ms=4, color=col[c])
-        axd.set_ylim(len(cohorts) - .4, -.6)
-        axd.set_yticks(range(len(cohorts)) if r_ == 0 else [])
-        if r_ == 0:
-            axd.set_yticklabels([cname(c) for c in cohorts], fontsize=7)
-        lo_, hi_ = fixed_range(co, v)
-        if np.isfinite(lo_):
-            axd.set_xlim(lo_, hi_)
-        axd.set_xlabel(nice(v), fontsize=8)
-        for sp in ("top", "right") + (() if r_ == 0 else ("left",)):
-            axd.spines[sp].set_visible(False)
-        axd.tick_params(labelsize=7)
+    import textwrap
+    for k, v in enumerate(co.occ):                           # 8 occupancy plots, one per state
+        _strip_panel(fig.add_subplot(gA[k]), G, cohorts, col, v, k == 0, xlim=(0, occ_max),
+                     xlabel=textwrap.fill(names[k], 12))
+    for r_, v in enumerate(co.dyn):                          # 5 dynamic-metric plots
+        _strip_panel(fig.add_subplot(gA[K + 1 + r_]), G, cohorts, col, v, False, xlim=fixed_range(co, v),
+                     xlabel=textwrap.fill(nice(v), 12))
+    fig.legend(handles=[Line2D([], [], color=col[c], marker="o", ms=5, lw=1.3, label=cname(c)) for c in cohorts],
+               loc="upper center", ncol=len(cohorts), frameon=False, fontsize=9, bbox_to_anchor=(.5, .995))
 
     gB = gs[1].subgridspec(1, 2, wspace=.05)
-    for k_, (edges, kw) in enumerate([(frequent, {}), (rare, dict(loops=False, uniform=True))]):
+    blue = FAMILY_COL["transitions"]
+    for k_, (edges, loops, marks, kw) in enumerate([(freq, freq_loops, pref, {}),
+                                                    (rare, rare_loops, avoid, dict(uniform=True))]):
         ax = fig.add_subplot(gB[k_])
-        hp.diagram(ax, T_ref, o_ref, edges, 1.0, 1.0, fs=diagram_fs, room=diagram_fs, occ_labels=False, **kw)
+        hit = marks if chance else None
+        hp.diagram(ax, T_ref, o_ref, edges, 1.0, 1.0, fs=diagram_fs, room=diagram_fs, occ_labels=False,
+                   loops=loops, hit_T=hit, colour=blue, compare=bool(chance), **kw)
 
     ax = fig.add_subplot(gs[2])
     ax.set_box_aspect(.62)
-    occ = co.occ
-    _task_person_panel(ax, co, st, st_transitions, ["transition_fit", *co.dyn, *occ],
+    _task_person_panel(ax, co, st, st_transitions, ["transition_fit", *co.dyn, *co.occ],
                        fs=9 / font, guides=guides, transitions=transitions, grow=font)
     for t in fig.findobj(plt.matplotlib.text.Text):
         if t.get_gid() != "scaled":
             t.set_fontsize(t.get_fontsize() * font)
-    co.figure2_edges = {"frequent": frequent, "rare": rare}
-    print(f"frequent, p(j|i) >= {p_high:g}: {len(frequent)} arrows; rare, p(j|i) <= {p_low:g}: {len(rare)}")
-    for what, E in (("frequent", frequent), ("rare", rare)):
-        print(f"  {what}: " + ", ".join(f"{names[a]} -> {names[b]} ({T_ref[a, b]:.3f})"
-                                         for a, b in sorted(E, key=lambda e: -T_ref[e])))
+    co.figure2_edges = {"frequent": freq, "rare": rare}
+    lab = lambda a, b: f"{names[a]} -> {names[b]} ({T_ref[a, b]:.3f}"
+    for what, E, L, M, tag in (("frequent", freq, freq_loops, pref, "preferred"),
+                               ("rare", rare, rare_loops, avoid, "avoided")):
+        cut = f">= {p_high:g}" if what == "frequent" else f"<= {p_low:g}"
+        print(f"{what}, p(j|i) {cut}: {len(E)} arrows ({int(M[tuple(np.array(E).T)].sum()) if E else 0} {tag} "
+              f"over chance in every cohort), {int(np.sum(L))} loops")
+        for a, b in sorted(E, key=lambda e: -T_ref[e]):
+            print(f"    {lab(a, b)}{', ' + tag if M[a, b] else ''})")
+        for k in np.flatnonzero(L):
+            print(f"    loop {names[k]} ({T_ref[k, k]:.3f})")
     save(fig, name, cfg)
     _show(fig)
     return fig
