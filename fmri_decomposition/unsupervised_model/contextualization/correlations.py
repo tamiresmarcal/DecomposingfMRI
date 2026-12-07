@@ -530,6 +530,8 @@ def compute(states: str = "simulate", atlases=ATLASES, families=FAMILIES, *,
         label = f"{states}_window-{window_s}"
         if labels_atlas:                      # another atlas's states: never overwrite this atlas's own
             label += f"_labels-{labels_atlas}"
+        if cohorts != "train":                # never overwrite the training-cohort run (notebook 04)
+            label += "_cohorts-" + ("all" if cohorts is None else "+".join(map(str, cohorts)))
     if str(behavioural_csv).startswith("neurosynth") and taxonomy != "brainmap" and \
             {"behavioural", "behavioural_domain"} & set(families):
         label += f"_{taxonomy}"
