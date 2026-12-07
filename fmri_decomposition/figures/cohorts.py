@@ -1116,10 +1116,15 @@ def chance_marks(graphs, margin=1.0):
     return pref, avoid
 
 
-def _strip_panel(ax, G, cohorts, col, v, first, xlim=None, xlabel=None, vertical=False):
+def _strip_panel(ax, G, cohorts, col, v, first, xlim=None, xlabel=None, vertical=False, axis=True,
+                 shade=False, rotate=0, nbins=3):
     """One plot of the top strip: each cohort's mean and 95% CI over its people. vertical=False:
     the value on x, the cohorts as rows, the name under it; True: the value on y, the cohorts side
-    by side, the name above it. xlim: the value's range, whichever axis it is on."""
+    by side, the name above it. xlim: the value's range, whichever axis it is on. axis=False: no
+    value axis (it is shared with the plot on the left); shade: a light grey background (every other
+    plot, to tell them apart); rotate: the name's angle; nbins: ticks on the value axis."""
+    if shade:
+        ax.set_facecolor("#ececec")
     for j, c in enumerate(cohorts):
         x = G[c][v].dropna()
         h = stats.t.ppf(.975, max(len(x) - 1, 1)) * x.std(ddof=1) / np.sqrt(len(x)) if len(x) > 1 else np.nan
@@ -1130,24 +1135,30 @@ def _strip_panel(ax, G, cohorts, col, v, first, xlim=None, xlabel=None, vertical
             ax.plot([x.mean() - h, x.mean() + h], [j, j], color=col[c], lw=1.3)
             ax.plot(x.mean(), j, "o", ms=4, color=col[c])
     ok = xlim is not None and np.all(np.isfinite(xlim))
+    ha = "left" if rotate else "center"
     if vertical:
         ax.set_xlim(-.6, len(cohorts) - .4)
         ax.set_xticks([])
         if ok:
             ax.set_ylim(*xlim)
-        ax.set_title(xlabel or nice(v), fontsize=8)
-        hide = ("top", "right", "bottom")
+        ax.set_title(xlabel or nice(v), fontsize=8, rotation=rotate, ha=ha,
+                     x=.2 if rotate else .5)
+        hide = ("top", "right", "bottom") + (() if axis else ("left",))
+        if not axis:
+            ax.tick_params(axis="y", left=False, labelleft=False)
     else:
         ax.set_ylim(len(cohorts) - .4, -.6)
         ax.set_yticks([])
         if ok:
             ax.set_xlim(*xlim)
-        ax.set_xlabel(xlabel or nice(v), fontsize=8)
-        hide = ("top", "right", "left")
+        ax.set_xlabel(xlabel or nice(v), fontsize=8, rotation=rotate, ha="right" if rotate else "center")
+        hide = ("top", "right", "left") + (() if axis else ("bottom",))
+        if not axis:
+            ax.tick_params(axis="x", bottom=False, labelbottom=False)
     for sp in hide:
         ax.spines[sp].set_visible(False)
     ax.tick_params(labelsize=7)
-    ax.locator_params(axis="y" if vertical else "x", nbins=3)
+    ax.locator_params(axis="y" if vertical else "x", nbins=nbins)
 
 
 def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, transitions="median",
@@ -1184,16 +1195,19 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
     fig = plt.figure(figsize=(18, 19))
     gs = GridSpec(3, 1, figure=fig, height_ratios=[.42 if vertical else .3, 1, 1.05], hspace=.16)
     nd = len(co.dyn)
-    gA = gs[0].subgridspec(1, K + nd + 1, width_ratios=[1] * K + [gap] + [1] * nd, wspace=.55 if vertical else .35)
+    gTop = gs[0].subgridspec(1, 3, width_ratios=[K, gap, nd * 1.15], wspace=0)
+    gO = gTop[0].subgridspec(1, K, wspace=0)                 # the occupancy plots touch: one shared axis
+    gD = gTop[2].subgridspec(1, nd, wspace=.75 if vertical else .45)
+
     occ_max = max(float(np.nanmax([G[c][co.occ].mean().max() for c in cohorts])) * 1.4, .1)
     names = [sn.label(k, "name") if sn.active() else f"S{k}" for k in range(K)]
     import textwrap
-    for k, v in enumerate(co.occ):                           # 8 occupancy plots, one per state
-        _strip_panel(fig.add_subplot(gA[k]), G, cohorts, col, v, k == 0, xlim=(0, occ_max),
-                     xlabel=textwrap.fill(names[k], 12), vertical=vertical)
-    for r_, v in enumerate(co.dyn):                          # 5 dynamic-metric plots
-        _strip_panel(fig.add_subplot(gA[K + 1 + r_]), G, cohorts, col, v, False, xlim=fixed_range(co, v),
-                     xlabel=textwrap.fill(nice(v), 12), vertical=vertical)
+    for k, v in enumerate(co.occ):                           # 8 occupancy plots, one per state: its number,
+        _strip_panel(fig.add_subplot(gO[k]), G, cohorts, col, v, k == 0, xlim=(0, occ_max),   # one value axis,
+                     xlabel=str(k), vertical=vertical, axis=k == 0, shade=k % 2 == 1, nbins=5)   # every other shaded
+    for r_, v in enumerate(co.dyn):                          # 5 dynamic-metric plots, names on the diagonal
+        _strip_panel(fig.add_subplot(gD[r_]), G, cohorts, col, v, False, xlim=fixed_range(co, v),
+                     xlabel=nice(v), vertical=vertical, rotate=35, nbins=6)
     fig.legend(handles=[Line2D([], [], color=col[c], marker="o", ms=5, lw=1.3, label=cname(c)) for c in cohorts],
                loc="upper center", ncol=len(cohorts), frameon=False, fontsize=9, bbox_to_anchor=(.5, .995))
 
