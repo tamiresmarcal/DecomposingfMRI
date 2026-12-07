@@ -1141,6 +1141,9 @@ def _strip_panel(ax, G, cohorts, col, v, first, xlim=None, xlabel=None, vertical
         else:
             ax.plot([x.mean() - h, x.mean() + h], [j, j], color=col[c], lw=1.3)
             ax.plot(x.mean(), j, "o", ms=4, color=col[c])
+    m = np.nanmean([G[c][v].mean() for c in cohorts])        # the mean over the cohorts (each equal)
+    (ax.axhline if vertical else ax.axvline)(m, color="0.4", ls="--",
+                                             lw=.8, zorder=0)
     ok = xlim is not None and np.all(np.isfinite(xlim))
     ha = "left" if rotate else "center"
     if vertical:
@@ -1190,7 +1193,8 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
     column of 13 stacked plots, b and c square, a + b + c as wide as d; column_width, the width of
     a in inches; fontsize_a, fontsize_bc, fontsize_d: the font size, in points, of every text in a, in b and c, and in d
     (any strip; None: as drawn); width: the width of a, b + c and d in inches (strip "horizontal" /
-    "vertical"); the fonts are in points, so a wider figure makes them look smaller; the
+    "vertical"); the fonts (fontsize_* included) are
+    the sizes at 12 in and grow with width, so they look the same at any width; the
     diagrams cropped to what they draw).
     chance=False: the probability filter alone (version 1), every line in line_colour; True (version
     2): also the destination's size -- self-transitions included (p(i | i) against occ_i) -- lines
@@ -1249,15 +1253,17 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
 
 
 def _figure2_strip(co, st, st_transitions, G, cohorts, col, dyns, draw_diagram, guides, transitions, font, gap,
-                   vertical, fontsize_a=None, fontsize_bc=None, fontsize_d=None, W=12.0, Ha=None, Hd=None,
+                   vertical, fontsize_a=None, fontsize_bc=None, fontsize_d=None, W=12.0, W_ref=12.0, Ha=None, Hd=None,
                    marg=.5, legend_h=.9, vgap=.9):
     """Figure 2 with the top strip (strip = "horizontal" / "vertical"): a, b + c and d one under the
     other, all W inches wide; b and c squares of W / 2, cropped to their drawing; Ha, Hd the heights
     of a and d (inches; default by strip and W); fontsize_*: the font size of each panel (None: as
     drawn, times font)."""
     K = co.cfg.K
-    Ha = Ha or (3.4 if vertical else 2.6)
+    g = W / W_ref                                            # the whole layout grows with the width
+    Ha = Ha or (3.4 if vertical else 2.6) * g
     Hd = Hd or .55 * W
+    marg, legend_h, vgap = marg * g, legend_h * g, vgap * g
     H = W / 2
     FW, FH = W + 2 * marg, marg + legend_h + Ha + vgap + H + vgap + Hd + marg
     fig = plt.figure(figsize=(FW, FH))
@@ -1307,8 +1313,12 @@ def _figure2_strip(co, st, st_transitions, G, cohorts, col, dyns, draw_diagram, 
         for t in leg.get_texts():
             t.set_fontsize(fontsize_a)
     _set_text(ax_d, fontsize_d)
-    for ax in diagrams:                                      # crop after the fonts are final
+    for ax in diagrams:
         _set_text(ax, fontsize_bc)
+    if W != W_ref:                                           # fonts follow the figure: same look at any width
+        for t in fig.findobj(plt.matplotlib.text.Text):
+            t.set_fontsize(t.get_fontsize() * W / W_ref)
+    for ax in diagrams:                                      # crop after the fonts are final
         _crop_to_drawing(fig, ax)
     return fig
 
@@ -1376,6 +1386,7 @@ def _figure2_column(co, st, st_transitions, G, cohorts, col, dyns, draw_diagram,
             h = stats.t.ppf(.975, max(len(x) - 1, 1)) * x.std(ddof=1) / np.sqrt(len(x)) if len(x) > 1 else np.nan
             ax.plot([x.mean() - h, x.mean() + h], [j, j], color=col[c], lw=1.1)
             ax.plot(x.mean(), j, "o", ms=2.8, color=col[c])
+        ax.axvline(np.nanmean([G[c][v].mean() for c in cohorts]), color="0.4", ls="--", lw=.8, zorder=0)
         if lim is not None and np.all(np.isfinite(lim)):
             ax.set_xlim(*lim)
         ax.set_ylim(len(cohorts) - .4, -.6)
