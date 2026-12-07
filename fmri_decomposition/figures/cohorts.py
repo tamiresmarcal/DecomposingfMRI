@@ -1172,7 +1172,7 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
                 chance=True, chance_margin=1.0, font=1.3, diagram_fs=1.6, gap=1.0, strip="horizontal",
                 line_colour=None, other_colour=None,
                 dyn_order=("mean_dwell_s", "n_distinct_transitions", "dispersion", "switch_rate",
-                           "entropy_rate_bits"), column_width=3.6, fontsize_a=16, fontsize_bc=20, fontsize_d=20, name="figure2"):
+                           "entropy_rate_bits"), column_width=3.6, fontsize_a=None, fontsize_bc=None, fontsize_d=None, name="figure2"):
     """Figure 2, no titles or panel letters (added by hand):
     top, one strip of 8 + 5 small horizontal plots of the same size -- the occupancy of each state,
     a gap, then each dynamic metric -- each cohort's mean and 95% CI over its people (every task
@@ -1187,7 +1187,8 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
     strip: "horizontal" (the value on x, the cohorts as rows) | "vertical" (the value on y, the
     cohorts side by side, a little taller) | "column" (a, b and c on one row of the same height: a a
     column of 13 stacked plots, b and c square, a + b + c as wide as d; column_width, the width of
-    a in inches; fontsize_a, fontsize_bc, fontsize_d: the font size, in points, of every text in a, in b and c, and in d; the
+    a in inches; fontsize_a, fontsize_bc, fontsize_d: the font size, in points, of every text in a, in b and c, and in d
+    (any strip; None: as drawn); the
     diagrams cropped to what they draw).
     chance=False: the probability filter alone (version 1), every line in line_colour; True (version
     2): also the destination's size -- self-transitions included (p(i | i) against occ_i) -- lines
@@ -1228,7 +1229,7 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
                               font, column_width, fontsize_a, fontsize_bc, fontsize_d)
     else:
         fig = _figure2_strip(co, st, st_transitions, G, cohorts, col, dyns, draw_diagram, guides, transitions,
-                             font, gap, vertical)
+                             font, gap, vertical, fontsize_a, fontsize_bc, fontsize_d)
     co.figure2_edges = {"frequent": freq, "rare": rare}
     lab = lambda a, b: f"{names[a]} -> {names[b]} ({T_ref[a, b]:.3f}"
     for what, E, L, M, tag in (("frequent", freq, freq_loops, pref, "preferred"),
@@ -1246,42 +1247,67 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
 
 
 def _figure2_strip(co, st, st_transitions, G, cohorts, col, dyns, draw_diagram, guides, transitions, font, gap,
-                   vertical):
-    """Figure 2 with the top strip (strip = "horizontal" / "vertical")."""
-    from matplotlib.gridspec import GridSpec
-
+                   vertical, fontsize_a=None, fontsize_bc=None, fontsize_d=None, W=17.0, Ha=None, Hd=None,
+                   marg=.5, legend_h=.9, vgap=.9):
+    """Figure 2 with the top strip (strip = "horizontal" / "vertical"): a, b + c and d one under the
+    other, all W inches wide; b and c squares of W / 2, cropped to their drawing; Ha, Hd the heights
+    of a and d (inches; default by strip and W); fontsize_*: the font size of each panel (None: as
+    drawn, times font)."""
     K = co.cfg.K
-    fig = plt.figure(figsize=(18, 19))
-    gs = GridSpec(3, 1, figure=fig, height_ratios=[.42 if vertical else .3, 1, 1.05], hspace=.16)
+    Ha = Ha or (3.4 if vertical else 2.6)
+    Hd = Hd or .55 * W
+    H = W / 2
+    FW, FH = W + 2 * marg, marg + legend_h + Ha + vgap + H + vgap + Hd + marg
+    fig = plt.figure(figsize=(FW, FH))
+    top = marg + legend_h
+
+    def row(y, h, **kw):                                     # a GridSpec for one row, in inches from the top
+        return fig.add_gridspec(1, 1, left=marg / FW, right=1 - marg / FW, top=1 - (top + y) / FH,
+                                bottom=1 - (top + y + h) / FH, **kw)[0]
+
     nd = len(co.dyn)
-    gTop = gs[0].subgridspec(1, 3, width_ratios=[K, gap, nd * 1.15], wspace=0)
+    gTop = row(0, Ha).subgridspec(1, 3, width_ratios=[K, gap, nd * 1.15], wspace=0)
     gO = gTop[0].subgridspec(1, K, wspace=0)                 # the occupancy plots touch: one shared axis
     gD = gTop[2].subgridspec(1, nd, wspace=.75 if vertical else .45)
-
+    a_axes = []
     occ_max = max(float(np.nanmax([G[c][co.occ].mean().max() for c in cohorts])) * 1.4, .1)
     for k, v in enumerate(co.occ):                           # 8 occupancy plots, one per state: its number,
-        _strip_panel(fig.add_subplot(gO[k]), G, cohorts, col, v, k == 0, xlim=(0, occ_max),   # one value axis,
-                     xlabel=f"State {k}", vertical=vertical, axis=k == 0, shade=k % 2 == 1, nbins=5)   # every other shaded
+        ax = fig.add_subplot(gO[k])
+        a_axes.append(ax)
+        _strip_panel(ax, G, cohorts, col, v, k == 0, xlim=(0, occ_max),   # one value axis, every other shaded
+                     xlabel=f"State {k}", vertical=vertical, axis=k == 0, shade=k % 2 == 1, nbins=5)
         if k == 0:                                           # the shared value axis, named once
-            ax0 = fig.axes[-1]
-            (ax0.set_ylabel if vertical else ax0.set_xlabel)(
+            (ax.set_ylabel if vertical else ax.set_xlabel)(
                 "Share of time in the state", fontsize=8, **({} if vertical else {"labelpad": 14}))
     for r_, v in enumerate(dyns):                            # 5 dynamic-metric plots, names on the diagonal
-        _strip_panel(fig.add_subplot(gD[r_]), G, cohorts, col, v, False, xlim=fixed_range(co, v),
+        ax = fig.add_subplot(gD[r_])
+        a_axes.append(ax)
+        _strip_panel(ax, G, cohorts, col, v, False, xlim=fixed_range(co, v),
                      xlabel=nice(v), vertical=vertical, rotate=35, nbins=6, shade=r_ % 2 == 1)
-    fig.legend(handles=[Line2D([], [], color=col[c], marker="o", ms=5, lw=1.3, label=cname(c)) for c in cohorts],
-               loc="upper center", ncol=len(cohorts), frameon=False, fontsize=9, bbox_to_anchor=(.5, .995))
+    leg = fig.legend(handles=[Line2D([], [], color=col[c], marker="o", ms=5, lw=1.3, label=cname(c))
+                              for c in cohorts],
+                     loc="upper center", ncol=len(cohorts), frameon=False, fontsize=9,
+                     bbox_to_anchor=(.5, 1 - marg * .5 / FH))
 
-    gB = gs[1].subgridspec(1, 2, wspace=.05)
-    for k_ in range(2):
-        draw_diagram(fig.add_subplot(gB[k_]), k_)
-    ax = fig.add_subplot(gs[2])
-    ax.set_box_aspect(.62)
-    _task_person_panel(ax, co, st, st_transitions, ["transition_fit", *co.dyn, *co.occ],
+    gB = row(Ha + vgap, H).subgridspec(1, 2, wspace=0)
+    diagrams = [fig.add_subplot(gB[k_]) for k_ in range(2)]
+    for k_, ax in enumerate(diagrams):
+        draw_diagram(ax, k_)
+    ax_d = fig.add_subplot(row(Ha + vgap + H + vgap, Hd))   # d: the full width
+    _task_person_panel(ax_d, co, st, st_transitions, ["transition_fit", *co.dyn, *co.occ],
                        fs=9 / font, guides=guides, transitions=transitions, grow=font)
     for t in fig.findobj(plt.matplotlib.text.Text):
         if t.get_gid() != "scaled":
             t.set_fontsize(t.get_fontsize() * font)
+    for a_ in a_axes:
+        _set_text(a_, fontsize_a)
+    if fontsize_a:
+        for t in leg.get_texts():
+            t.set_fontsize(fontsize_a)
+    _set_text(ax_d, fontsize_d)
+    for ax in diagrams:                                      # crop after the fonts are final
+        _set_text(ax, fontsize_bc)
+        _crop_to_drawing(fig, ax)
     return fig
 
 
