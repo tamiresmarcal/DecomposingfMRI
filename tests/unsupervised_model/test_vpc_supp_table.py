@@ -90,3 +90,27 @@ def test_transition_structure_left_out():
                     ignore_index=True)
     r = cp.vpc_supp_rows(tab, m, T, .06)
     assert "transition_fit" not in set(r["variable"])                  # no longer in the table
+
+
+def test_tex_with_sd():
+    m, T = _means()
+    sds = pd.Series({"switch_rate": .08, "mean_dwell_s": 3.21, "occ_4": .05, "0->1": .12})
+    r = cp.vpc_supp_rows(_tab(), m, T, .06, sds=sds)
+    tex = cp.vpc_supp_tex(r, .06, sd=True)
+    assert "Mean (s.d.)" in tex and "0.30 (0.08)" in tex and "9.9 (3.2)" in tex
+    assert "0.30 (0.12)" in tex                                         # transition 0->1: mean .3, s.d. .12
+    assert "Mean (s.d.)" not in cp.vpc_supp_tex(r, .06)                 # off by default
+
+
+def test_reference_sds_equal_cohort_weight():
+    import types
+    K = 2
+    cells = [f"{a}->{b}" for a in range(K) for b in range(K)]
+    a = pd.DataFrame({"x": [1., 3.], "0->0": [3, 1], "0->1": [1, 3], "1->0": [1, 1], "1->1": [1, 1]})
+    b = pd.DataFrame({"x": [0., 0., 0.], "0->0": [1, 1, 1], "0->1": [1, 1, 1], "1->0": [2, 2, 2],
+                      "1->1": [2, 2, 2]})
+    co = types.SimpleNamespace(cfg=types.SimpleNamespace(K=K), cells=cells,
+                               groups=lambda by, tasks: {"a": a, "b": b})
+    sd = cp.reference_sds(co)
+    assert sd["x"] == pytest.approx(np.std([1, 3], ddof=1) / 2)          # cohort b has s.d. 0
+    assert sd["0->1"] == pytest.approx(np.std([.25, .75], ddof=1) / 2)   # p(j|i), not counts

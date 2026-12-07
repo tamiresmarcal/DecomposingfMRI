@@ -1897,7 +1897,26 @@ def reference_means(co):
     return means, T
 
 
-def vpc_supp_rows(tab, means, T, hi=.06):
+def reference_sds(co):
+    """The s.d. that goes with reference_means: over the participants of each cohort (all its
+    tasks), then the mean of the cohorts' s.d., every cohort once. Transitions: the s.d. of each
+    participant's own p(j | i) (their row of counts normalised; a row they never left is left out).
+    Returns a Series by variable."""
+    G = co.groups(by="cohort", tasks="all")
+    K = co.cfg.K
+    per = []
+    for d in G.values():
+        sd = d.std(numeric_only=True)
+        X = d[co.cells].to_numpy(float).reshape(len(d), K, K)
+        row = X.sum(axis=2, keepdims=True)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            P = np.where(row > 0, X / row, np.nan).reshape(len(d), K * K)
+        sd.loc[co.cells] = np.nanstd(P, axis=0, ddof=1)
+        per.append(sd)
+    return pd.concat(per, axis=1).mean(axis=1)
+
+
+def vpc_supp_rows(tab, means, T, hi=.06, sds=None):
     """guide_table(..., inside=False) + the reference means -> one row per property, with its
     class, sorted by family (dynamics, occupancy, transitions), class, then mean (largest first)."""
     t = tab[~tab["variable"].isin(_SUPP_DROP)].copy()
@@ -1909,6 +1928,8 @@ def vpc_supp_rows(tab, means, T, hi=.06):
             return float(T[a, b])
         return float(means.get(v, np.nan))
     t["mean"] = [mean_of(v) for v in t["variable"]]
+    if sds is not None:
+        t["sd"] = [float(sds.get(str(v), np.nan)) for v in t["variable"]]
     t["class"] = [vpc_class(a, b, hi) for a, b in zip(t["VPC task"], t["VPC person"])]
     t["_f"] = t["family"].map({"dynamics": 0, "occupancy": 1, "transitions": 2}).fillna(3)
     t["_c"] = t["class"].map({c: i for i, c in enumerate(VPC_CLASSES)})
@@ -1953,7 +1974,7 @@ def _supp_ci(v, lo, hi):
 
 
 def vpc_supp_tex(rows, hi=.06, label="tab:vpc", fontsize=r"\footnotesize", stretch=0.85,
-                 max_height=0.86):
+                 max_height=0.86, sd=False):
     """The LaTeX of the supplementary table: the measure (dynamic metrics / occupancy / transitions)
     as its own column, named once per block, and the whole table scaled to the page (adjustbox:
     \\usepackage{adjustbox} in the preamble). `fontsize`, `stretch` (row spacing) and `max_height`
@@ -1965,14 +1986,18 @@ def vpc_supp_tex(rows, hi=.06, label="tab:vpc", fontsize=r"\footnotesize", stret
         for k, (_, r) in enumerate(g.iterrows()):
             lines.append(" & ".join([
                 _SUPP_FAMILIES.get(fam, fam) if k == 0 else "",
-                _supp_label(r["variable"]), _supp_mean(r["mean"], r["variable"]),
+                _supp_label(r["variable"]),
+                _supp_mean(r["mean"], r["variable"]) + (f" ({_supp_mean(r['sd'], r['variable'])})"
+                                                        if sd and "sd" in r else ""),
                 _supp_ci(r["VPC task"], r.get("task_lo", np.nan), r.get("task_hi", np.nan)),
                 _supp_ci(r["VPC person"], r.get("person_lo", np.nan), r.get("person_hi", np.nan)),
                 r["class"]]) + r" \\")
     caption = (
         r"\textbf{Mean value and variance of every brain-state property.} "
-        r"Mean: each cohort's mean over all its tasks. "
-        r"VPC: proportion of within-cohort variance attributable to the task or to the participant. "
+        + (r"Mean (s.d.): each cohort's mean (s.d. over its participants) over all its tasks, then the "
+           r"average of the cohorts; for transitions, the s.d. of each participant's $p(j\mid i)$. "
+           if sd else r"Mean: each cohort's mean over all its tasks. ")
+        + r"VPC: proportion of within-cohort variance attributable to the task or to the participant. "
         r"$^{\dagger}$No interval: a variance component of the model was estimated at zero, where "
         r"the interval cannot be estimated. "
         rf"Classes: invariant, both VPCs $<{hi:g}$; person-specific, "
@@ -1984,20 +2009,20 @@ def vpc_supp_tex(rows, hi=.06, label="tab:vpc", fontsize=r"\footnotesize", stret
         rf"\begin{{adjustbox}}{{max width=\textwidth, max totalheight={max_height:g}\textheight, center}}",
         fontsize, r"\setlength{\tabcolsep}{5pt}", rf"\renewcommand{{\arraystretch}}{{{stretch}}}",
         r"\begin{tabular}{llrlll}", r"\toprule",
-        r"Measure & Property & Mean & $\mathrm{VPC}_{\mathrm{task}}$ [95\% CI] & "
+        rf"Measure & Property & {'Mean (s.d.)' if sd else 'Mean'} & $\mathrm{{VPC}}_{{\mathrm{{task}}}}$ [95\% CI] & "
         r"$\mathrm{VPC}_{\mathrm{person}}$ [95\% CI] & Class \\",
         r"\midrule", *lines, r"\bottomrule", r"\end{tabular}", r"\end{adjustbox}", r"\end{table}", ""])
 
 
-def vpc_supplementary_table(co, st, st_transitions=None, guides=True, out_dir=None, **tex):
+def vpc_supplementary_table(co, st, st_transitions=None, guides=True, out_dir=None, sd=False, **tex):
     """Supplementary Table: every property's mean (weighted as Figure 2e), VPC task and VPC person
     with their 95% CI, and its class (shared / participant / task / task and participant).
     Writes supp_vpc.tex and supp_vpc.csv to `out_dir` when given; returns (rows, tex)."""
     lo, hi = _guides(guides)
     tab = guide_table(co, st, st_transitions=st_transitions, guides=(lo, hi), inside=False)
     means, T = reference_means(co)
-    rows = vpc_supp_rows(tab, means, T, hi)
-    tex_s = vpc_supp_tex(rows, hi, **tex)
+    rows = vpc_supp_rows(tab, means, T, hi, sds=reference_sds(co) if sd else None)
+    tex_s = vpc_supp_tex(rows, hi, sd=sd, **tex)
     if out_dir is not None:
         from pathlib import Path
         out = Path(out_dir)
