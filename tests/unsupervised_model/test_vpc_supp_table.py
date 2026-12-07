@@ -65,3 +65,12 @@ def test_tex_has_every_row_and_compiles_shape():
     assert r"\label{tab:vpc}" in tex and r"\scriptsize" in tex
     assert "9.9" in tex                                                # mean dwell, one decimal
     assert all(l.count("&") == 4 for l in body)
+
+
+def test_reference_edges_filter():
+    T = np.array([[.70, .20, .10], [.05, .80, .15], [.30, .02, .68]])
+    edges = [(0, 1), (0, 2), (1, 0), (1, 2), (2, 0), (2, 1)]
+    assert cp.reference_edges(T, edges) == sorted(edges)
+    assert cp.reference_edges(T, edges, p_min=.15) == [(0, 1), (1, 2), (2, 0)]
+    assert cp.reference_edges(T, edges, p_max=.10) == [(0, 2), (1, 0), (2, 1)]
+    assert cp.reference_edges(T, edges, p_min=.1, p_max=.2) == [(0, 1), (0, 2), (1, 2)]

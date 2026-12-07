@@ -2138,6 +2138,44 @@ def fig_stable_diagrams(co, tab, use_q=True, dot="below", guides=(.01, .06), lev
     return fig
 
 
+def reference_edges(T_ref, edges, p_min=None, p_max=None):
+    """The arrows kept after the probability filter: p_min <= p(j | i) <= p_max (None = no bound)."""
+    keep = [e for e in edges
+            if (p_min is None or T_ref[e] >= p_min) and (p_max is None or T_ref[e] <= p_max)]
+    return sorted(keep)
+
+
+def fig_reference_diagram(co, edge_rule="above_chance_all", p_min=None, p_max=None, diagram_fs=1.6,
+                          name="reference_diagram"):
+    """Figure 2e's reference diagram alone, its arrows filtered by p(j | i).
+    edge_rule: the arrows before the filter -- "above_chance_all" (Figure 2e), "above_chance",
+    "top" (cfg.edge_top most likely) or "all" (every i != j, so the filter alone decides).
+    p_min / p_max: keep only the arrows with p_min <= p(j | i) <= p_max (None = no bound).
+    The weights are Figure 2e's: each cohort over all its tasks, then every cohort once."""
+    cfg, K = co.cfg, co.cfg.K
+    G = co.groups(by="cohort", tasks="all")
+    graphs = {c: co._graph(d.mean(numeric_only=True)) for c, d in G.items()}
+    T_ref = np.mean([g[0] for g in graphs.values()], axis=0)
+    o_ref = np.mean([g[1] for g in graphs.values()], axis=0)
+    if edge_rule == "all":
+        base = [(a, b) for a in range(K) for b in range(K) if a != b]
+    else:
+        base = preferred_edges({c: g[:2] for c, g in graphs.items()}, T_ref, o_ref, edge_rule, cfg.edge_top)
+    edges = reference_edges(T_ref, base, p_min, p_max)
+    fig, ax = plt.subplots(figsize=(6.2, 6.2))
+    hp.diagram(ax, T_ref, o_ref, edges, 1.0, 1.0, fs=diagram_fs, room=diagram_fs)
+    bounds = " and ".join(s for s in (f"p ≥ {p_min:g}" if p_min is not None else "",
+                                      f"p ≤ {p_max:g}" if p_max is not None else "") if s)
+    ax.set_title(f"{edge_rule}{' · ' + bounds if bounds else ''} · {len(edges)} of {len(base)} arrows",
+                 fontsize=10)
+    fig.tight_layout()
+    save(fig, name, cfg)
+    print(f"{len(edges)} arrows (of {len(base)} by {edge_rule!r}):")
+    for a, b in sorted(edges, key=lambda e: -T_ref[e]):
+        print(f"  {sn.label(a, 'name')} -> {sn.label(b, 'name')}: p(j|i) = {T_ref[a, b]:.3f}")
+    return fig, edges
+
+
 def matplotlib_rgba(c, a):
     import matplotlib.colors as mc
     return mc.to_rgba(c, a)
