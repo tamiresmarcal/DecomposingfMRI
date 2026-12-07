@@ -1952,7 +1952,7 @@ def _supp_ci(v, lo, hi):
     return f"{v:.2f}" if _ci_degenerate(lo, hi) else f"{v:.2f} [{lo:.2f}, {hi:.2f}]"
 
 
-def vpc_supp_tex(rows, hi=.06, label="tab:vpc", fontsize=r"\scriptsize", stretch=0.78):
+def vpc_supp_tex(rows, hi=.06, label="tab:vpc", fontsize=r"\scriptsize", stretch=0.72):
     """The LaTeX of the supplementary table, on one page: `fontsize` and `stretch` (the row
     spacing, \\arraystretch) are the two knobs if it does not fit."""
     lines = []
@@ -1977,10 +1977,10 @@ def vpc_supp_tex(rows, hi=.06, label="tab:vpc", fontsize=r"\scriptsize", stretch
         rf"$\mathrm{{VPC}}_{{\mathrm{{task}}}}\geq{hi:g}$ only; task and participant, both $\geq{hi:g}$. "
         r"Rows ordered by property, class and mean.")
     return "\n".join([
-        r"\begin{table}[p]", r"\centering", fontsize,
+        r"\begin{table}[p]", r"\centering", fontsize, r"\captionsetup{font=footnotesize}",
         r"\setlength{\tabcolsep}{4pt}", rf"\renewcommand{{\arraystretch}}{{{stretch}}}",
         rf"\caption{{{caption}}}", rf"\label{{{label}}}",
-        r"\begin{tabular}{lrllr}", r"\toprule",
+        r"\begin{tabular}{lrlll}", r"\toprule",
         r"Property & Mean & $\mathrm{VPC}_{\mathrm{task}}$ [95\% CI] & "
         r"$\mathrm{VPC}_{\mathrm{person}}$ [95\% CI] & Class \\",
         r"\midrule", *lines, r"\bottomrule", r"\end{tabular}", r"\end{table}", ""])
