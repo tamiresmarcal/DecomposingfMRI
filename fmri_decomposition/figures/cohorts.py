@@ -1865,7 +1865,7 @@ def guide_table(co, st, st_transitions=None, guides=(.01, .06), min_occ=0.01, in
 
 
 # -- Supplementary Table: mean, VPC task, VPC person and class of every property -----------------
-VPC_CLASSES = ("shared", "participant", "task", "task and participant")
+VPC_CLASSES = ("invariant", "person-specific", "task-specific", "person- and task-specific")
 _SUPP_FAMILIES = {"dynamics": "Dynamic metrics", "occupancy": "Occupancy",
                   "transitions": r"Transitions $\boldsymbol{p(j\mid i)}$"}
 _SUPP_NAMES = {"switch_rate": "Switch rate", "entropy_rate_bits": "Entropy rate (bits)",
@@ -1972,9 +1972,9 @@ def vpc_supp_tex(rows, hi=.06, label="tab:vpc", fontsize=r"\scriptsize", stretch
         r"with its 95\% CI (mixed model; see Methods, `Cross-cohort analyses'). $^{\dagger}$No "
         r"interval: a variance component of the model was estimated at zero, where the interval "
         r"cannot be estimated. Class, from the "
-        rf"conventional bound of a medium effect ({hi:g})~\cite{{Cohen_2013}}: shared, both VPCs "
-        rf"$<{hi:g}$; participant, $\mathrm{{VPC}}_{{\mathrm{{person}}}}\geq{hi:g}$ only; task, "
-        rf"$\mathrm{{VPC}}_{{\mathrm{{task}}}}\geq{hi:g}$ only; task and participant, both $\geq{hi:g}$. "
+        rf"conventional bound of a medium effect ({hi:g})~\cite{{Cohen_2013}}: invariant, both VPCs "
+        rf"$<{hi:g}$; person-specific, $\mathrm{{VPC}}_{{\mathrm{{person}}}}\geq{hi:g}$ only; task-specific, "
+        rf"$\mathrm{{VPC}}_{{\mathrm{{task}}}}\geq{hi:g}$ only; person- and task-specific, both $\geq{hi:g}$. "
         r"Rows ordered by property, class and mean.")
     return "\n".join([
         r"\begin{table}[p]", r"\centering", fontsize, r"\captionsetup{font=footnotesize}",

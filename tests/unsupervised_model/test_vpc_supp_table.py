@@ -30,9 +30,9 @@ def _means():
     return m, T
 
 
-@pytest.mark.parametrize("a, b, want", [(.02, .01, "shared"), (.02, .3, "participant"),
-                                        (.4, .02, "task"), (.1, .3, "task and participant"),
-                                        (.06, .06, "task and participant")])
+@pytest.mark.parametrize("a, b, want", [(.02, .01, "invariant"), (.02, .3, "person-specific"),
+                                        (.4, .02, "task-specific"), (.1, .3, "person- and task-specific"),
+                                        (.06, .06, "person- and task-specific")])
 def test_vpc_class(a, b, want):
     assert cp.vpc_class(a, b, .06) == want
 
