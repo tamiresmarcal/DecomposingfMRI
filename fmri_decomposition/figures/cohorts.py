@@ -1218,7 +1218,11 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
     import textwrap
     for k, v in enumerate(co.occ):                           # 8 occupancy plots, one per state: its number,
         _strip_panel(fig.add_subplot(gO[k]), G, cohorts, col, v, k == 0, xlim=(0, occ_max),   # one value axis,
-                     xlabel=str(k), vertical=vertical, axis=k == 0, shade=k % 2 == 1, nbins=5)   # every other shaded
+                     xlabel=f"State {k}", vertical=vertical, axis=k == 0, shade=k % 2 == 1, nbins=5)   # every other shaded
+        if k == 0:                                           # the shared value axis, named once
+            ax0 = fig.axes[-1]
+            (ax0.set_ylabel if vertical else ax0.set_xlabel)(
+                "Share of time in the state", fontsize=8, **({} if vertical else {"labelpad": 14}))
     dyns = [v for v in dyn_order if v in co.dyn] + [v for v in co.dyn if v not in dyn_order]
     for r_, v in enumerate(dyns):                            # 5 dynamic-metric plots, names on the diagonal
         _strip_panel(fig.add_subplot(gD[r_]), G, cohorts, col, v, False, xlim=fixed_range(co, v),
