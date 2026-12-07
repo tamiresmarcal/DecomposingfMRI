@@ -146,6 +146,8 @@ class Settings:
     seeds_stab: list = field(default_factory=lambda: [0, 1, 2, 3, 4])
     highlight_top: int | float | str | None = 8   # model_marks: top N | "all" | share of |SHAP| (0-1)
     stable_min: float | None = 0.8      # model_marks: share of seeds in the top; None = no stability filter
+    n_red: int | None = None            # model_marks: exactly n red per panel -- down the |SHAP| ranking of every
+                                        # graph feature, the first n that pass the other criteria (None: highlight_top)
     min_d: float = 0.2
     label_pp: int | None = None
     change_unit: str = "percent"     # the labels on the graphs: "percent" (relative change, +2 pp on .10 = +20%) | "pp"
@@ -1164,7 +1166,9 @@ class Study:
     def model_marks(self, space, deep, pooled):
         """E3: the model's top `highlight_top` graph variables by mean |SHAP| (shap_seed). Red when
         it is also in the top for >= stable_min of the seeds, and the group differs from Normal
-        by |Cohen's d| >= min_d and at least 1 pp. Every candidate is a row, with why."""
+        by |Cohen's d| >= min_d and at least 1 pp. With cfg.n_red = n: down the |SHAP| ranking of every
+        graph feature, the first n that pass those criteria (the same number in every panel). Every
+        candidate is a row, with why."""
         c, K, rows = self.cfg, space["K"], []
         for task in c.tasks:
             d = self.table(space, task)
@@ -1179,18 +1183,24 @@ class Study:
                 top = self._n_top(np.abs(dd["S"][:, graph]).mean(0))
                 stable = dict(zip(graph, (np.argsort(np.argsort(-M, axis=1), axis=1) < top).mean(0)))
                 sign = direction(dd["X"], dd["S"])
-                for v in [v for v in order if v in stable][:top]:
+                cand = [v for v in order if v in stable]
+                n_hit = 0
+                for v in (cand if c.n_red else cand[:top]):
+                    if c.n_red and n_hit >= c.n_red:
+                        break
                     name = dd["names"][v]
                     a, b = per_subject.loc[m[lab], name], per_subject.loc[m["Normal"], name]
                     sd = np.sqrt(((len(a) - 1) * a.var() + (len(b) - 1) * b.var()) / (len(a) + len(b) - 2))
                     cohen = (a.mean() - b.mean()) / sd if sd > 0 else 0.0
                     change = self._change(pooled, (task, lab), (task, "Normal"), dd["blocks"][v], name)
+                    hit = ((c.stable_min is None or stable[v] >= c.stable_min)
+                           and abs(cohen) >= c.min_d and round(100 * change) != 0)
+                    n_hit += hit
                     rows.append(dict(task=task, group=lab, block=dd["blocks"][v], variable=name, rank=rank[name],
                                      mean_abs_shap=np.abs(dd["S"][:, v]).mean(), direction="↑" if sign[v] > 0 else "↓",
                                      seeds_in_top=stable[v], cohen_d=cohen, change=change,
                                      ref_value=self._ref_value(pooled, (task, "Normal"), dd["blocks"][v], name),
-                                     hit=(c.stable_min is None or stable[v] >= c.stable_min)
-                                         and abs(cohen) >= c.min_d and round(100 * change) != 0))
+                                     hit=hit))
         cols = ["task", "group", "block", "variable", "rank", "mean_abs_shap", "direction", "seeds_in_top",
                 "cohen_d", "change", "ref_value", "hit"]
         return self._notes(pd.DataFrame(rows, columns=cols))

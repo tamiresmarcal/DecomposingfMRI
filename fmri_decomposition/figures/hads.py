@@ -82,7 +82,8 @@ def layout(fig, cfg, **kw):
             if isinstance(f, (matplotlib.ticker.FixedFormatter, matplotlib.ticker.FuncFormatter)):
                 axis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda x, pos, f=f: pretty(f(x, pos))))
     for t in fig.findobj(matplotlib.text.Text):
-        t.set_text(pretty(t.get_text()))
+        if t.get_gid() != "verbatim":                         # gid "verbatim": the text as written
+            t.set_text(pretty(t.get_text()))
         if t.get_gid() != "scaled":
             t.set_fontsize(t.get_fontsize() * cfg.font_scale)
     fig.tight_layout(**kw)
@@ -845,7 +846,7 @@ def share_edges(T, occ, share=.5):
 
 
 def fig_graph(pooled, marks, cfg, refs, colours, title, meaning, name, dyn=None, fs=None, icon=None, gap=None, away=None,
-              grey_compared=True, edge_rule="top", edge_share=.5, p_min=None):
+              grey_compared=True, edge_rule="top", edge_share=.5, p_min=None, arrange="groups", control="Control"):
     """Rows = Normal, then each phenotype; columns = tasks. pooled[(task, group)] = (p(j | i), occ, n).
     refs[(task, group)] = the panel it is compared with (its items in marks are highlighted in
     colours[(task, group)]); a panel without a ref is drawn as it is. grey_compared: the compared
@@ -857,7 +858,10 @@ def fig_graph(pooled, marks, cfg, refs, colours, title, meaning, name, dyn=None,
       "share" the smallest set of Normal's transitions i != j carrying `edge_share` of its moves
               between states (flow occ_i * p(j | i)), in each task -- the count as a share; loops all;
       "p_min" each panel its own: arrows AND loops with p(j | i) >= p_min, a number or
-              {(task, group): number} (a panel not in the dict: no cut)."""
+              {(task, group): number} (a panel not in the dict: no cut).
+    arrange: "groups" (rows = Normal, then each phenotype; columns = tasks) | "symptom_task" (no
+    Normal panels: rows = tasks, columns = phenotypes, a 2 x 2 for 2 x 2; titles "a. Difference in
+    Anxiety vs <control> at Rest", letters across the rows)."""
     fs = cfg.font_scale if fs is None else fs                  # the diagrams' own text, scaled here
     icon = cfg.dyn_icon if icon is None else icon
     gap = cfg.dyn_gap if gap is None else gap
@@ -900,8 +904,16 @@ def fig_graph(pooled, marks, cfg, refs, colours, title, meaning, name, dyn=None,
     omax = max(pooled[k][1].max() for k in panels)
     out = EDGE + .16 * away + .6                              # the panel's outer edge with the dynamics
     w = 4.6 + (out - 1.6) * 1.15 if dyn is not None else 4.6
-    fig, axes = plt.subplots(len(groups), len(tasks), squeeze=False, figsize=_size(cfg, w * len(tasks), 5.3 * len(groups) + .6))
-    for (i, g), (j, t) in ((a, b) for a in enumerate(groups) for b in enumerate(tasks)):
+    if arrange == "symptom_task":
+        cells = [(i, j, g, t) for i, t in enumerate(tasks) for j, g in enumerate(cfg.targets)]
+        nr, nc = len(tasks), len(cfg.targets)
+    elif arrange == "groups":
+        cells = [(i, j, g, t) for i, g in enumerate(groups) for j, t in enumerate(tasks)]
+        nr, nc = len(groups), len(tasks)
+    else:
+        raise SystemExit('arrange must be "groups" or "symptom_task"')
+    fig, axes = plt.subplots(nr, nc, squeeze=False, figsize=_size(cfg, w * nc, 5.3 * nr + .6))
+    for n_, (i, j, g, t) in enumerate(cells):
         T, occ, n = pooled[t, g]
         hT, hO, nT, nO, edges, loop_keep = panels[t, g]
         who = "Normal on both scales" if g == "Normal" else f"{g}, {cfg.case_from}+"
@@ -920,7 +932,11 @@ def fig_graph(pooled, marks, cfg, refs, colours, title, meaning, name, dyn=None,
         diagram(axes[i, j], T, occ, edges, wmax, omax, compare=grey_compared and ref[1] != g, hit_T=hT, hit_occ=hO, note_T=nT,
                 note_occ=nO, colour=colours[t, g], fs=fs, room=room, loops=loop_keep)
         vs = ref[0] if ref[1] == g else ref[1]
-        axes[i, j].set_title(f"{t} · {who} (n={n}) vs {vs}", fontsize=9.5)
+        if arrange == "symptom_task":
+            axes[i, j].set_title(f"{chr(97 + n_)}. Difference in {g.title()} vs {control} at {t.title()}",
+                                 fontsize=11, fontweight="bold", loc="left", gid="verbatim")
+        else:
+            axes[i, j].set_title(f"{t} · {who} (n={n}) vs {vs}", fontsize=9.5)
         if dyn is not None:
             axes[i, j].set_xlim(*((-out, 1.6) if j == 0 else (-1.6, out)))
     fig.legend(handles=[
