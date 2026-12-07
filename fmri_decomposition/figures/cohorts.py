@@ -1994,9 +1994,7 @@ def vpc_supp_tex(rows, hi=.06, label="tab:vpc", fontsize=r"\footnotesize", stret
                 r["class"]]) + r" \\")
     caption = (
         r"\textbf{Mean value and variance of every brain-state property.} "
-        + (r"Mean (s.d.): each cohort's mean (s.d. over its participants) over all its tasks, then the "
-           r"average of the cohorts; for transitions, the s.d. of each participant's $p(j\mid i)$. "
-           if sd else r"Mean: each cohort's mean over all its tasks. ")
+        + r"Mean: each cohort's mean over all its tasks. "
         + r"VPC: proportion of within-cohort variance attributable to the task or to the participant. "
         r"$^{\dagger}$No interval: a variance component of the model was estimated at zero, where "
         r"the interval cannot be estimated. "
