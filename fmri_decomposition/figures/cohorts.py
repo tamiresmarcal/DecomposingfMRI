@@ -1172,7 +1172,7 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
                 chance=True, chance_margin=1.0, font=1.3, diagram_fs=1.6, gap=1.0, strip="horizontal",
                 line_colour=None, other_colour=None,
                 dyn_order=("mean_dwell_s", "n_distinct_transitions", "dispersion", "switch_rate",
-                           "entropy_rate_bits"), column_width=3.6, font_a=3.0, font_bc=2.0, font_d=3.0, name="figure2"):
+                           "entropy_rate_bits"), column_width=3.6, fontsize_a=16, fontsize_bc=20, fontsize_d=20, name="figure2"):
     """Figure 2, no titles or panel letters (added by hand):
     top, one strip of 8 + 5 small horizontal plots of the same size -- the occupancy of each state,
     a gap, then each dynamic metric -- each cohort's mean and 95% CI over its people (every task
@@ -1187,7 +1187,7 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
     strip: "horizontal" (the value on x, the cohorts as rows) | "vertical" (the value on y, the
     cohorts side by side, a little taller) | "column" (a, b and c on one row of the same height: a a
     column of 13 stacked plots, b and c square, a + b + c as wide as d; column_width, the width of
-    a in inches; font_a, font_bc, font_d multiply the font sizes of a, of b and c, and of d; the
+    a in inches; fontsize_a, fontsize_bc, fontsize_d: the font size, in points, of every text in a, in b and c, and in d; the
     diagrams cropped to what they draw).
     chance=False: the probability filter alone (version 1), every line in line_colour; True (version
     2): also the destination's size -- self-transitions included (p(i | i) against occ_i) -- lines
@@ -1225,7 +1225,7 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
 
     if strip == "column":
         fig = _figure2_column(co, st, st_transitions, G, cohorts, col, dyns, draw_diagram, guides, transitions,
-                              font, column_width, font_a, font_bc, font_d)
+                              font, column_width, fontsize_a, fontsize_bc, fontsize_d)
     else:
         fig = _figure2_strip(co, st, st_transitions, G, cohorts, col, dyns, draw_diagram, guides, transitions,
                              font, gap, vertical)
@@ -1285,12 +1285,12 @@ def _figure2_strip(co, st, st_transitions, G, cohorts, col, dyns, draw_diagram, 
     return fig
 
 
-def _scale_text(ax, f):
-    """Multiply the size of every text in an axis (tick labels, labels, annotations) by f."""
-    if f == 1:
+def _set_text(ax, size):
+    """Set every text in an axis (tick labels, labels, annotations) to size points (None: leave)."""
+    if size is None:
         return
     for t in set(ax.findobj(plt.matplotlib.text.Text)) | set(ax.get_xticklabels()) | set(ax.get_yticklabels()):
-        t.set_fontsize(t.get_fontsize() * f)
+        t.set_fontsize(size)
 
 
 def _crop_to_drawing(fig, ax, pad=.03):
@@ -1318,7 +1318,7 @@ def _crop_to_drawing(fig, ax, pad=.03):
 
 
 def _figure2_column(co, st, st_transitions, G, cohorts, col, dyns, draw_diagram, guides, transitions, font,
-                    column_width, font_a=1.0, font_bc=1.0, font_d=1.0, W=16.0, Hd=8.5, gap_ab=.3, vgap=.6, marg=.3, legend_h=.35):
+                    column_width, fontsize_a=None, fontsize_bc=None, fontsize_d=None, W=16.0, Hd=8.5, gap_ab=.3, vgap=.6, marg=.3, legend_h=.35):
     """Figure 2 with a as a column: a, b and c on one row of height H; b and c square (H x H) and
     touching; a = column_width wide; a + b + c = W, the width of d. Inside a: the 8 occupancy plots
     stacked on one shared axis, then the 5 dynamic metrics each on its own axis, one row height."""
@@ -1376,16 +1376,16 @@ def _figure2_column(co, st, st_transitions, G, cohorts, col, dyns, draw_diagram,
     for k_ in range(2):                                      # b and c: squares, cropped to their drawing
         ax = ax_in(Wa + gap_ab + k_ * H, 0, H, H)
         draw_diagram(ax, k_)
-        _scale_text(ax, font_bc)
+        _set_text(ax, fontsize_bc)
         _crop_to_drawing(fig, ax)
     ax = ax_in(0, H + vgap, W, Hd)                           # d: the full width
     _task_person_panel(ax, co, st, st_transitions, ["transition_fit", *co.dyn, *co.occ],
                        fs=9 / font, guides=guides, transitions=transitions, grow=font)
-    _scale_text(ax, font_d)
+    _set_text(ax, fontsize_d)
     for a_ in a_axes:
-        _scale_text(a_, font_a)
+        _set_text(a_, fontsize_a)
     fig.legend(handles=[Line2D([], [], color=col[c], marker="o", ms=4, lw=1.1, label=cname(c)) for c in cohorts],
-               loc="upper left", ncol=len(cohorts), frameon=False, fontsize=8 * font_a,
+               loc="upper left", ncol=len(cohorts), frameon=False, fontsize=fontsize_a or 8,
                bbox_to_anchor=(marg / FW, 1 - marg * .6 / FH))
     return fig
 
