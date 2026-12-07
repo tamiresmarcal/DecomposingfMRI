@@ -1095,22 +1095,29 @@ def frequent_rare_edges(T_ref, p_high=.1, p_low=.01):
             (sorted(e for e in off if T_ref[e] <= p_low), d <= p_low))
 
 
-def chance_ratio(T, o):
-    """K x K: (p(j | i) / (1 - p(i | i))) / (occ_j / (1 - occ_i)) -- above 1, j is preferred once i is
-    left; below 1, avoided (Figure 2e's rule). NaN on the diagonal and where undefined."""
+def chance_ratio(T, o, loops=True):
+    """K x K observed / expected from the destination's size (occupancy):
+    i != j: (p(j | i) / (1 - p(i | i))) / (occ_j / (1 - occ_i)) -- once i is left, the share of the
+            exits that go to j against j's share of the time spent outside i (Figure 2e's rule);
+    i == j (loops=True): p(i | i) / occ_i -- staying against the chance that any volume is in i.
+    Above 1, preferred (or, for a loop, held longer than i's size predicts); below 1, avoided.
+    NaN where undefined (and on the diagonal with loops=False)."""
     K = len(o)
     R = np.full((K, K), np.nan)
     for a in range(K):
         for b in range(K):
-            if a != b and T[a, a] < 1 and o[a] < 1 and o[b] > 0:
+            if a == b:
+                if loops and o[a] > 0:
+                    R[a, a] = T[a, a] / o[a]
+            elif T[a, a] < 1 and o[a] < 1 and o[b] > 0:
                 R[a, b] = (T[a, b] / (1 - T[a, a])) / (o[b] / (1 - o[a]))
     return R
 
 
-def chance_marks(graphs, margin=1.0):
-    """(preferred, avoided): K x K bool, in EVERY cohort ratio > margin / ratio < 1 / margin.
-    graphs: {cohort: (p(j | i), occupancy, ...)}."""
-    Rs = [chance_ratio(g[0], g[1]) for g in graphs.values()]
+def chance_marks(graphs, margin=1.0, loops=True):
+    """(preferred, avoided): K x K bool, in EVERY cohort ratio > margin / ratio < 1 / margin; the
+    diagonal (self-transitions) included with loops=True. graphs: {cohort: (p(j | i), occupancy, ...)}."""
+    Rs = [chance_ratio(g[0], g[1], loops) for g in graphs.values()]
     pref = np.all([np.nan_to_num(R, nan=0) > margin for R in Rs], axis=0)
     avoid = np.all([np.nan_to_num(R, nan=np.inf) < 1 / margin for R in Rs], axis=0)
     return pref, avoid
@@ -1163,7 +1170,7 @@ def _strip_panel(ax, G, cohorts, col, v, first, xlim=None, xlabel=None, vertical
 
 def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, transitions="median",
                 chance=True, chance_margin=1.0, font=1.3, diagram_fs=1.6, gap=1.0, strip="horizontal",
-                name="figure2"):
+                line_colour=None, other_colour=None, name="figure2"):
     """Figure 2, no titles or panel letters (added by hand):
     top, one strip of 8 + 5 small horizontal plots of the same size -- the occupancy of each state,
     a gap, then each dynamic metric -- each cohort's mean and 95% CI over its people (every task
@@ -1176,7 +1183,11 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
     The circles keep their area but carry the names only (the time in state is in the strip);
     bottom, VPC task x VPC person (st = mixed_tables' first table).
     strip: "horizontal" (the value on x, the cohorts as rows) | "vertical" (the value on y, the
-    cohorts side by side, a little taller)."""
+    cohorts side by side, a little taller).
+    chance=False: the probability filter alone (version 1), every line in line_colour; True (version
+    2): also the destination's size -- self-transitions included (p(i | i) against occ_i) -- lines
+    preferred (b) / avoided (c) in every cohort in line_colour, the others in other_colour.
+    line_colour / other_colour: any matplotlib colour (default: the transitions' blue / light grey)."""
     from matplotlib.gridspec import GridSpec
 
     if strip not in ("horizontal", "vertical"):
@@ -1212,13 +1223,17 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
                loc="upper center", ncol=len(cohorts), frameon=False, fontsize=9, bbox_to_anchor=(.5, .995))
 
     gB = gs[1].subgridspec(1, 2, wspace=.05)
-    blue = FAMILY_COL["transitions"]
+    line = line_colour or FAMILY_COL["transitions"]
+    other = other_colour or hp.GREY
     for k_, (edges, loops, marks, kw) in enumerate([(freq, freq_loops, pref, {}),
                                                     (rare, rare_loops, avoid, dict(uniform=True))]):
         ax = fig.add_subplot(gB[k_])
-        hit = marks if chance else None
-        hp.diagram(ax, T_ref, o_ref, edges, 1.0, 1.0, fs=diagram_fs, room=diagram_fs, occ_labels=False,
-                   loops=loops, hit_T=hit, colour=blue, compare=bool(chance), **kw)
+        if chance:                                           # version 2: the size of the destination
+            hp.diagram(ax, T_ref, o_ref, edges, 1.0, 1.0, fs=diagram_fs, room=diagram_fs, occ_labels=False,
+                       loops=loops, hit_T=marks, colour=line, compare=True, base_colour=other, **kw)
+        else:                                                # version 1: the filter alone, one colour
+            hp.diagram(ax, T_ref, o_ref, edges, 1.0, 1.0, fs=diagram_fs, room=diagram_fs, occ_labels=False,
+                       loops=loops, base_colour=line, **kw)
 
     ax = fig.add_subplot(gs[2])
     ax.set_box_aspect(.62)
@@ -1237,7 +1252,7 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
         for a, b in sorted(E, key=lambda e: -T_ref[e]):
             print(f"    {lab(a, b)}{', ' + tag if M[a, b] else ''})")
         for k in np.flatnonzero(L):
-            print(f"    loop {names[k]} ({T_ref[k, k]:.3f})")
+            print(f"    loop {names[k]} ({T_ref[k, k]:.3f}{', ' + tag if M[k, k] else ''})")
     save(fig, name, cfg)
     _show(fig)
     return fig

@@ -140,3 +140,13 @@ def test_share_edges_counts_as_a_share():
     T = np.array([[.6, .3, .1], [.2, .7, .1], [.05, .05, .9]])
     assert hp.share_edges(T, np.array([.4, .4, .2]), .5) == {(0, 1), (1, 0)}
     assert len(hp.share_edges(T, np.array([.4, .4, .2]), 1.0)) == 6
+
+
+def test_chance_ratio_loops():
+    T = np.array([[.6, .35, .05], [.2, .6, .2], [.2, .2, .6]])
+    o = np.array([.5, .3, .2])
+    R = cp.chance_ratio(T, o)
+    assert R[0, 0] == pytest.approx(.6 / .5) and R[2, 2] == pytest.approx(3.)   # stay vs occupancy
+    assert np.isnan(cp.chance_ratio(T, o, loops=False)[0, 0])
+    pref, avoid = cp.chance_marks({"a": (T, o)}, 1.0)
+    assert pref[2, 2] and pref[0, 0]                                  # held longer than the size predicts

@@ -687,21 +687,22 @@ def clear_of(b, centres, radii, boxes):
             and all(abs(x - bx) > hw + bw or abs(y - by) > hh + bh for bx, by, bw, bh in boxes))
 
 def diagram(ax, T, occ, edges, wmax, omax, compare=False, hit_T=None, hit_occ=None, note_T=None, note_occ=None,
-            colour=RED, fs=1.0, room=1.0, occ_labels=True, loops=True, uniform=False):
+            colour=RED, fs=1.0, room=1.0, occ_labels=True, loops=True, uniform=False, base_colour=None):
     """A state diagram on a circle. Circle area = time in state, loop = p(stay), arrow width =
     p(j | i). With `compare`, everything not highlighted is grey. hit_T / hit_occ are drawn in
     `colour`, with note_T / note_occ (pp) written beside them; an empty note is not written.
     fs = font scale, room = panel size scale (label boxes are measured in data units: fs / room).
     occ_labels=False: the state's name only, no time in state (shown elsewhere); loops=False: no
     loop, or one bool per state (the loops kept); uniform=True: every arrow thin and dashed, the same
-    width (arrows too rare for width)."""
+    width (arrows too rare for width); base_colour: the colour of what is not highlighted (default:
+    grey with compare, else dark)."""
     K = len(occ)
     hit_T = np.zeros((K, K), bool) if hit_T is None else hit_T
     hit_occ = np.zeros(K, bool) if hit_occ is None else hit_occ
     ang = np.pi / 2 - 2 * np.pi * np.arange(K) / K
     pos = np.column_stack([np.cos(ang), np.sin(ang)])
     radius = lambda o: .05 + .17 * np.sqrt(o / omax)          # area ~ time in state
-    base = GREY if compare else INK2
+    base = base_colour or (GREY if compare else INK2)      # the colour of what is not highlighted
     radii = np.array([radius(o) for o in occ])
     nodes = [ax.add_patch(Circle(pos[k], radius(occ[k]), zorder=4, lw=1.2 if hit_occ[k] else .7,
                                  fc=matplotlib.colors.to_rgba(colour, .3) if hit_occ[k] else NODE,
