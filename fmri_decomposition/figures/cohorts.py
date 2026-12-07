@@ -1261,7 +1261,7 @@ def _figure2_strip(co, st, st_transitions, G, cohorts, col, dyns, draw_diagram, 
     drawn, times font)."""
     K = co.cfg.K
     g = W / W_ref                                            # the whole layout grows with the width
-    Ha = Ha or (3.4 if vertical else 2.6) * g
+    Ha = Ha or (2.55 if vertical else 1.95) * g
     Hd = Hd or .55 * W
     marg, legend_h, vgap = marg * g, legend_h * g, vgap * g
     H = W / 2
