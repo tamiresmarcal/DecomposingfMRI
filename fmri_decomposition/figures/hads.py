@@ -846,7 +846,8 @@ def share_edges(T, occ, share=.5):
 
 
 def fig_graph(pooled, marks, cfg, refs, colours, title, meaning, name, dyn=None, fs=None, icon=None, gap=None, away=None,
-              grey_compared=True, edge_rule="top", edge_share=.5, p_min=None, arrange="groups", control="Control"):
+              grey_compared=True, edge_rule="top", edge_share=.5, p_min=None, arrange="groups", control="Control",
+              base_edges=None):
     """Rows = Normal, then each phenotype; columns = tasks. pooled[(task, group)] = (p(j | i), occ, n).
     refs[(task, group)] = the panel it is compared with (its items in marks are highlighted in
     colours[(task, group)]); a panel without a ref is drawn as it is. grey_compared: the compared
@@ -858,7 +859,9 @@ def fig_graph(pooled, marks, cfg, refs, colours, title, meaning, name, dyn=None,
       "share" the smallest set of Normal's transitions i != j carrying `edge_share` of its moves
               between states (flow occ_i * p(j | i)), in each task -- the count as a share; loops all;
       "p_min" each panel its own: arrows AND loops with p(j | i) >= p_min, a number or
-              {(task, group): number} (a panel not in the dict: no cut).
+              {(task, group): number} (a panel not in the dict: no cut);
+      "fixed" the same arrows and loops in every panel: base_edges = (set of (i, j), loops per state),
+              e.g. Figure 2b's frequent transitions (cohorts.read_figure2_edges).
     arrange: "groups" (rows = Normal, then each phenotype; columns = tasks) | "symptom_task" (no
     Normal panels: rows = tasks, columns = phenotypes, a 2 x 2 for 2 x 2; titles "a. Difference in
     Anxiety vs <control> at Rest", letters across the rows)."""
@@ -875,8 +878,12 @@ def fig_graph(pooled, marks, cfg, refs, colours, title, meaning, name, dyn=None,
         base = set().union(*(sorted(off, key=lambda e: -pooled[t, "Normal"][0][e])[:cfg.edge_top] for t in tasks))
     elif edge_rule == "share":
         base = set().union(*(share_edges(*pooled[t, "Normal"][:2], edge_share) for t in tasks))
+    elif edge_rule == "fixed":
+        if base_edges is None:
+            raise SystemExit('edge_rule "fixed" needs base_edges = (edges, loops)')
+        base = {tuple(map(int, e)) for e in base_edges[0]}
     elif edge_rule != "p_min":
-        raise SystemExit('edge_rule must be "top", "share" or "p_min"')
+        raise SystemExit('edge_rule must be "top", "share", "p_min" or "fixed"')
     cut = (lambda t, g: (p_min.get((t, g)) if isinstance(p_min, dict) else p_min))
     panels = {}
     for t in tasks:
@@ -896,6 +903,8 @@ def fig_graph(pooled, marks, cfg, refs, colours, title, meaning, name, dyn=None,
                 T_ = pooled[t, g][0]
                 own = {e for e in off if c is None or T_[e] >= c}
                 loop_keep = np.ones(K, bool) if c is None else (np.diag(T_) >= c) | np.diag(hT)
+            elif edge_rule == "fixed":
+                own, loop_keep = base, np.asarray(base_edges[1], bool) | np.diag(hT)
             else:
                 own, loop_keep = base, np.ones(K, bool)
             panels[t, g] = (hT, hO, nT, nO, sorted(own | {e for e in off if hT[e]}), loop_keep)

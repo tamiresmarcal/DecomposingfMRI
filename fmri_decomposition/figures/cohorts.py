@@ -1237,6 +1237,7 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
         fig = _figure2_strip(co, st, st_transitions, G, cohorts, col, dyns, draw_diagram, guides, transitions,
                              font, gap, vertical, fontsize, W=width)
     co.figure2_edges = {"frequent": freq, "rare": rare}
+    write_figure2_edges(cfg.root, cfg.space, freq, freq_loops, p_high)
     lab = lambda a, b: f"{names[a]} -> {names[b]} ({T_ref[a, b]:.3f}"
     for what, E, L, M, tag in (("frequent", freq, freq_loops, pref, "preferred"),
                                ("rare", rare, rare_loops, avoid, "avoided")):
@@ -1250,6 +1251,35 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
     save(fig, name, cfg)
     _show(fig)
     return fig
+
+
+def figure2_edges_path(root, space):
+    """Where Figure 2b's transitions are kept for other notebooks (Figure 4's grey base)."""
+    return (hp.Path(root) / "figure2_edges"
+            / f"{space['atlas']}_w{float(space['window_s']):g}_{space['states']}.json")
+
+
+def write_figure2_edges(root, space, edges, loops, p_high):
+    """Figure 2b's frequent transitions (arrows i != j and loops) as JSON, by state space."""
+    import json
+    f = figure2_edges_path(root, space)
+    try:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(dict(p_high=p_high, edges=[list(map(int, e)) for e in edges],
+                                     loops=[bool(x) for x in loops])))
+        print(f"Figure 2b transitions written to {f}")
+    except OSError as e:
+        print(f"Figure 2b transitions not written ({e})")
+
+
+def read_figure2_edges(root, space):
+    """(edges, loops) of Figure 2b, as written by fig_figure2 (run notebook 05, Plot 5.0g, first)."""
+    import json
+    f = figure2_edges_path(root, space)
+    if not f.exists():
+        raise SystemExit(f"{f} not found: run notebook 05, Plot 5.0g (fig_figure2), for this state space first")
+    d = json.loads(f.read_text())
+    return {tuple(e) for e in d["edges"]}, np.array(d["loops"], bool)
 
 
 def _figure2_strip(co, st, st_transitions, G, cohorts, col, dyns, draw_diagram, guides, transitions, font, gap,
