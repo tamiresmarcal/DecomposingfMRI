@@ -146,6 +146,7 @@ class Settings:
     seeds_stab: list = field(default_factory=lambda: [0, 1, 2, 3, 4])
     highlight_top: int | float | str | None = 8   # model_marks: top N | "all" | share of |SHAP| (0-1)
     stable_min: float | None = 0.8      # model_marks: share of seeds in the top; None = no stability filter
+    min_pp: float = 0.5                 # model_marks: |change| >= min_pp percentage points (0 = no cut)
     n_red: int | None = None            # model_marks: exactly n red per panel -- down the |SHAP| ranking of every
                                         # graph feature, the first n that pass the other criteria (None: highlight_top)
     min_d: float = 0.2
@@ -1166,7 +1167,7 @@ class Study:
     def model_marks(self, space, deep, pooled):
         """E3: the model's top `highlight_top` graph variables by mean |SHAP| (shap_seed). Red when
         it is also in the top for >= stable_min of the seeds, and the group differs from Normal
-        by |Cohen's d| >= min_d and at least 1 pp. With cfg.n_red = n: down the |SHAP| ranking of every
+        by |Cohen's d| >= min_d and |change| >= min_pp percentage points. With cfg.n_red = n: down the |SHAP| ranking of every
         graph feature, the first n that pass those criteria (the same number in every panel). Every
         candidate is a row, with why."""
         c, K, rows = self.cfg, space["K"], []
@@ -1194,7 +1195,7 @@ class Study:
                     cohen = (a.mean() - b.mean()) / sd if sd > 0 else 0.0
                     change = self._change(pooled, (task, lab), (task, "Normal"), dd["blocks"][v], name)
                     hit = ((c.stable_min is None or stable[v] >= c.stable_min)
-                           and abs(cohen) >= c.min_d and round(100 * change) != 0)
+                           and abs(cohen) >= c.min_d and abs(100 * change) >= c.min_pp)
                     n_hit += hit
                     rows.append(dict(task=task, group=lab, block=dd["blocks"][v], variable=name, rank=rank[name],
                                      mean_abs_shap=np.abs(dd["S"][:, v]).mean(), direction="↑" if sign[v] > 0 else "↓",
