@@ -687,11 +687,13 @@ def clear_of(b, centres, radii, boxes):
             and all(abs(x - bx) > hw + bw or abs(y - by) > hh + bh for bx, by, bw, bh in boxes))
 
 def diagram(ax, T, occ, edges, wmax, omax, compare=False, hit_T=None, hit_occ=None, note_T=None, note_occ=None,
-            colour=RED, fs=1.0, room=1.0):
+            colour=RED, fs=1.0, room=1.0, occ_labels=True, loops=True, uniform=False):
     """A state diagram on a circle. Circle area = time in state, loop = p(stay), arrow width =
     p(j | i). With `compare`, everything not highlighted is grey. hit_T / hit_occ are drawn in
     `colour`, with note_T / note_occ (pp) written beside them; an empty note is not written.
-    fs = font scale, room = panel size scale (label boxes are measured in data units: fs / room)."""
+    fs = font scale, room = panel size scale (label boxes are measured in data units: fs / room).
+    occ_labels=False: the state's name only, no time in state (shown elsewhere); loops=False: no
+    loop; uniform=True: every arrow thin and dashed, the same width (arrows too rare for width)."""
     K = len(occ)
     hit_T = np.zeros((K, K), bool) if hit_T is None else hit_T
     hit_occ = np.zeros(K, bool) if hit_occ is None else hit_occ
@@ -707,16 +709,20 @@ def diagram(ax, T, occ, edges, wmax, omax, compare=False, hit_T=None, hit_occ=No
     for k in range(K):                                        # loops and the states' labels first:
         u, r = pos[k] / np.linalg.norm(pos[k]), radius(occ[k])   # their places are fixed
         th = np.degrees(np.arctan2(u[1], u[0]))
-        ax.add_patch(Arc(pos[k] + u * (r + .045), .11, .11, theta1=th - 140, theta2=th + 140, zorder=2,
-                         lw=.3 + 4.5 * T[k, k] / wmax,   # the arrows' rule
-                         color=colour if hit_T[k, k] else base))
+        if loops:
+            ax.add_patch(Arc(pos[k] + u * (r + .045), .11, .11, theta1=th - 140, theta2=th + 140, zorder=2,
+                             lw=.3 + 4.5 * T[k, k] / wmax,   # the arrows' rule
+                             color=colour if hit_T[k, k] else base))
         occ_note = note_occ[k] if hit_occ[k] and note_occ is not None and note_occ[k] else None
         from fmri_decomposition.figures import state_names as sn
         ax.text(*pos[k], str(k), ha="center", va="center", fontsize=7.5 * fs, gid="scaled", color=INK, zorder=6)
         at, lab = pos[k] * (1 + (r + .36) / np.linalg.norm(pos[k])), pct(occ[k]) + (f" ({occ_note})" if occ_note else "")
+        if not occ_labels:
+            lab = ""
         if sn.active():                                       # the state's name above its time in state
             import textwrap                                   # a long name on two lines, not one long one
-            lab = f"{textwrap.fill(sn._NAMES.get(k, f'S{k}'), 16)}\n{lab}"
+            name = textwrap.fill(sn._NAMES.get(k, f'S{k}'), 16)
+            lab = f"{name}\n{lab}" if lab else name
         ax.text(*at, lab, ha="center", va="center", fontsize=6.5 * fs, gid="scaled", color=colour if occ_note else INK2, zorder=6)
         placed.append(box(at, lab, fs / room))                           # time in state, beside it
         if hit_T[k, k] and note_T is not None and note_T[k, k]:   # a loop's change: from its outer
@@ -734,8 +740,9 @@ def diagram(ax, T, occ, edges, wmax, omax, compare=False, hit_T=None, hit_occ=No
         hit = hit_T[i, j]
         ax.add_patch(FancyArrowPatch(pos[i], pos[j], connectionstyle="arc3,rad=.18", arrowstyle="-|>",
                                      patchA=nodes[i], patchB=nodes[j], shrinkA=2, shrinkB=3,
-                                     mutation_scale=6 + 6 * T[i, j] / wmax,   # colour never changes the width
-                                     lw=.3 + 4.5 * T[i, j] / wmax,
+                                     mutation_scale=7 if uniform else 6 + 6 * T[i, j] / wmax,   # colour never changes the width
+                                     lw=.8 if uniform else .3 + 4.5 * T[i, j] / wmax,
+                                     linestyle="--" if uniform else "-",
                                      color=colour if hit else base, alpha=1 if hit else .7, zorder=3 if hit else 2))
         if hit and note_T is not None and note_T[i, j]:       # beside the middle of the curve
             # centred just outside the curve's middle (the curve itself bulges .09 out): beside the

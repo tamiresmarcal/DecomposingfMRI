@@ -1084,6 +1084,103 @@ def fig_figure3(co, st, tier_variables=None, font=1.45, diagram_fs=2.0, occupanc
     return fig
 
 
+def frequent_rare_edges(T_ref, p_high=.1, p_low=.01):
+    """The two diagrams of Figure 2: (frequent, rare) transitions i != j of the reference graph,
+    p(j | i) >= p_high and p(j | i) <= p_low."""
+    K = len(T_ref)
+    off = [(a, b) for a in range(K) for b in range(K) if a != b]
+    return (sorted(e for e in off if T_ref[e] >= p_high), sorted(e for e in off if T_ref[e] <= p_low))
+
+
+def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, transitions="median",
+                font=1.3, diagram_fs=1.6, gap=.6, name="figure2"):
+    """Figure 2, no titles or panel letters (added by hand):
+    top, one strip of horizontal plots -- occupancy of each state, then each dynamic metric -- each
+    cohort's mean and 95% CI over its people (every task pooled), a gap between the two blocks;
+    middle, the reference graph (weights as Figure 2e) twice: the frequent transitions,
+    p(j | i) >= p_high, widths as p(j | i) and the loops; the rare ones, p(j | i) <= p_low, thin
+    dashed arrows of one width and no loops. The circles keep their area (time in state) but carry
+    the names only, the time in state being in the strip above;
+    bottom, VPC task x VPC person (the mixed models; st = mixed_tables' first table)."""
+    from matplotlib.gridspec import GridSpec
+
+    cfg, K = co.cfg, co.cfg.K
+    col = colours(cfg)
+    G = co.groups(by="cohort", tasks="all")
+    cohorts = list(G)
+    graphs = {c: co._graph(d.mean(numeric_only=True)) for c, d in G.items()}
+    T_ref = np.mean([g[0] for g in graphs.values()], axis=0)
+    o_ref = np.mean([g[1] for g in graphs.values()], axis=0)
+    frequent, rare = frequent_rare_edges(T_ref, p_high, p_low)
+
+    fig = plt.figure(figsize=(17, 19))
+    gs = GridSpec(3, 1, figure=fig, height_ratios=[.42, 1, 1.05], hspace=.18)
+    nd = len(co.dyn)
+    gA = gs[0].subgridspec(1, nd + 2, width_ratios=[2.2, gap] + [1] * nd, wspace=.45)
+
+    def ci(x):
+        x = x.dropna()
+        h = stats.t.ppf(.975, max(len(x) - 1, 1)) * x.std(ddof=1) / np.sqrt(len(x)) if len(x) > 1 else np.nan
+        return x.mean(), h
+
+    names = [sn.label(k, "name") if sn.active() else f"S{k}" for k in range(K)]
+    axo = fig.add_subplot(gA[0])                             # occupancy: states down, cohorts as dots
+    off_c = np.linspace(-.25, .25, len(cohorts)) if len(cohorts) > 1 else [0]
+    for j, c in enumerate(cohorts):
+        for k, v in enumerate(co.occ):
+            m, h = ci(G[c][v])
+            y = k + off_c[j]
+            axo.plot([m - h, m + h], [y, y], color=col[c], lw=1.2)
+            axo.plot(m, y, "o", ms=3.5, color=col[c])
+    axo.set_yticks(range(K))
+    axo.set_yticklabels(names, fontsize=8)
+    axo.invert_yaxis()
+    axo.set_xlim(0, max(.35, float(np.nanmax(o_ref)) * 1.3))
+    axo.set_xlabel("occupancy", fontsize=8)
+    for sp in ("top", "right"):
+        axo.spines[sp].set_visible(False)
+    axo.tick_params(labelsize=7)
+    for r_, v in enumerate(co.dyn):                          # one horizontal plot per dynamic metric
+        axd = fig.add_subplot(gA[r_ + 2])
+        for j, c in enumerate(cohorts):
+            m, h = ci(G[c][v])
+            axd.plot([m - h, m + h], [j, j], color=col[c], lw=1.3)
+            axd.plot(m, j, "o", ms=4, color=col[c])
+        axd.set_ylim(len(cohorts) - .4, -.6)
+        axd.set_yticks(range(len(cohorts)) if r_ == 0 else [])
+        if r_ == 0:
+            axd.set_yticklabels([cname(c) for c in cohorts], fontsize=7)
+        lo_, hi_ = fixed_range(co, v)
+        if np.isfinite(lo_):
+            axd.set_xlim(lo_, hi_)
+        axd.set_xlabel(nice(v), fontsize=8)
+        for sp in ("top", "right") + (() if r_ == 0 else ("left",)):
+            axd.spines[sp].set_visible(False)
+        axd.tick_params(labelsize=7)
+
+    gB = gs[1].subgridspec(1, 2, wspace=.05)
+    for k_, (edges, kw) in enumerate([(frequent, {}), (rare, dict(loops=False, uniform=True))]):
+        ax = fig.add_subplot(gB[k_])
+        hp.diagram(ax, T_ref, o_ref, edges, 1.0, 1.0, fs=diagram_fs, room=diagram_fs, occ_labels=False, **kw)
+
+    ax = fig.add_subplot(gs[2])
+    ax.set_box_aspect(.62)
+    occ = co.occ
+    _task_person_panel(ax, co, st, st_transitions, ["transition_fit", *co.dyn, *occ],
+                       fs=9 / font, guides=guides, transitions=transitions, grow=font)
+    for t in fig.findobj(plt.matplotlib.text.Text):
+        if t.get_gid() != "scaled":
+            t.set_fontsize(t.get_fontsize() * font)
+    co.figure2_edges = {"frequent": frequent, "rare": rare}
+    print(f"frequent, p(j|i) >= {p_high:g}: {len(frequent)} arrows; rare, p(j|i) <= {p_low:g}: {len(rare)}")
+    for what, E in (("frequent", frequent), ("rare", rare)):
+        print(f"  {what}: " + ", ".join(f"{names[a]} -> {names[b]} ({T_ref[a, b]:.3f})"
+                                         for a, b in sorted(E, key=lambda e: -T_ref[e])))
+    save(fig, name, cfg)
+    _show(fig)
+    return fig
+
+
 def fig_replication(co, pairs, name="Sd_replication"):
     """Supplementary: the transition structure replicates (`replication`)."""
     fig, ax = plt.subplots(figsize=(8, .45 * len(pairs) + 1.6))

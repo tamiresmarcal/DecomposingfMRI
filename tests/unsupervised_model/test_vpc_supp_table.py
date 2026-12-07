@@ -114,3 +114,9 @@ def test_reference_sds_equal_cohort_weight():
     sd = cp.reference_sds(co)
     assert sd["x"] == pytest.approx(np.std([1, 3], ddof=1) / 2)          # cohort b has s.d. 0
     assert sd["0->1"] == pytest.approx(np.std([.25, .75], ddof=1) / 2)   # p(j|i), not counts
+
+
+def test_frequent_rare_edges():
+    T = np.array([[.70, .25, .05], [.005, .80, .195], [.01, .30, .69]])
+    hi, lo = cp.frequent_rare_edges(T, p_high=.2, p_low=.01)
+    assert hi == [(0, 1), (2, 1)] and lo == [(1, 0), (2, 0)]       # loops never counted
