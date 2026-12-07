@@ -1172,7 +1172,7 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
                 chance=True, chance_margin=1.0, font=1.3, diagram_fs=1.6, gap=1.0, strip="horizontal",
                 line_colour=None, other_colour=None,
                 dyn_order=("mean_dwell_s", "n_distinct_transitions", "dispersion", "switch_rate",
-                           "entropy_rate_bits"), name="figure2"):
+                           "entropy_rate_bits"), column_width=3.6, name="figure2"):
     """Figure 2, no titles or panel letters (added by hand):
     top, one strip of 8 + 5 small horizontal plots of the same size -- the occupancy of each state,
     a gap, then each dynamic metric -- each cohort's mean and 95% CI over its people (every task
@@ -1185,7 +1185,9 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
     The circles keep their area but carry the names only (the time in state is in the strip);
     bottom, VPC task x VPC person (st = mixed_tables' first table).
     strip: "horizontal" (the value on x, the cohorts as rows) | "vertical" (the value on y, the
-    cohorts side by side, a little taller).
+    cohorts side by side, a little taller) | "column" (a, b and c on one row of the same height: a a
+    column of 13 stacked plots, b and c square, a + b + c as wide as d; column_width, the width of
+    a in inches; the diagrams cropped to what they draw).
     chance=False: the probability filter alone (version 1), every line in line_colour; True (version
     2): also the destination's size -- self-transitions included (p(i | i) against occ_i) -- lines
     preferred (b) / avoided (c) in every cohort in line_colour, the others in other_colour.
@@ -1193,8 +1195,8 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
     (default: the transitions' blue / light grey). Loops take the same colours as the arrows."""
     from matplotlib.gridspec import GridSpec
 
-    if strip not in ("horizontal", "vertical"):
-        raise SystemExit('strip must be "horizontal" or "vertical"')
+    if strip not in ("horizontal", "vertical", "column"):
+        raise SystemExit('strip must be "horizontal", "vertical" or "column"')
     vertical = strip == "vertical"
     cfg, K = co.cfg, co.cfg.K
     col = colours(cfg)
@@ -1205,53 +1207,27 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
     o_ref = np.mean([g[1] for g in graphs.values()], axis=0)
     (freq, freq_loops), (rare, rare_loops) = frequent_rare_edges(T_ref, p_high, p_low)
     pref, avoid = chance_marks(graphs, chance_margin)
-
-    fig = plt.figure(figsize=(18, 19))
-    gs = GridSpec(3, 1, figure=fig, height_ratios=[.42 if vertical else .3, 1, 1.05], hspace=.16)
-    nd = len(co.dyn)
-    gTop = gs[0].subgridspec(1, 3, width_ratios=[K, gap, nd * 1.15], wspace=0)
-    gO = gTop[0].subgridspec(1, K, wspace=0)                 # the occupancy plots touch: one shared axis
-    gD = gTop[2].subgridspec(1, nd, wspace=.75 if vertical else .45)
-
-    occ_max = max(float(np.nanmax([G[c][co.occ].mean().max() for c in cohorts])) * 1.4, .1)
-    names = [sn.label(k, "name") if sn.active() else f"S{k}" for k in range(K)]
-    import textwrap
-    for k, v in enumerate(co.occ):                           # 8 occupancy plots, one per state: its number,
-        _strip_panel(fig.add_subplot(gO[k]), G, cohorts, col, v, k == 0, xlim=(0, occ_max),   # one value axis,
-                     xlabel=f"State {k}", vertical=vertical, axis=k == 0, shade=k % 2 == 1, nbins=5)   # every other shaded
-        if k == 0:                                           # the shared value axis, named once
-            ax0 = fig.axes[-1]
-            (ax0.set_ylabel if vertical else ax0.set_xlabel)(
-                "Share of time in the state", fontsize=8, **({} if vertical else {"labelpad": 14}))
-    dyns = [v for v in dyn_order if v in co.dyn] + [v for v in co.dyn if v not in dyn_order]
-    for r_, v in enumerate(dyns):                            # 5 dynamic-metric plots, names on the diagonal
-        _strip_panel(fig.add_subplot(gD[r_]), G, cohorts, col, v, False, xlim=fixed_range(co, v),
-                     xlabel=nice(v), vertical=vertical, rotate=35, nbins=6, shade=r_ % 2 == 1)
-    fig.legend(handles=[Line2D([], [], color=col[c], marker="o", ms=5, lw=1.3, label=cname(c)) for c in cohorts],
-               loc="upper center", ncol=len(cohorts), frameon=False, fontsize=9, bbox_to_anchor=(.5, .995))
-
-    gB = gs[1].subgridspec(1, 2, wspace=.05)
     pair = lambda c, d: (tuple(c) if isinstance(c, (list, tuple)) else (c or d, c or d))
     lines = pair(line_colour, FAMILY_COL["transitions"])     # (b, c): one colour each, or one for both
     others = pair(other_colour, hp.GREY)
-    for k_, (edges, loops, marks, kw) in enumerate([(freq, freq_loops, pref, {}),
-                                                    (rare, rare_loops, avoid, dict(uniform=True))]):
-        ax = fig.add_subplot(gB[k_])
-        line, other = lines[k_], others[k_]
+    dyns = [v for v in dyn_order if v in co.dyn] + [v for v in co.dyn if v not in dyn_order]
+    names = [sn.label(k, "name") if sn.active() else f"S{k}" for k in range(K)]
+
+    def draw_diagram(ax, k_):
+        edges, loops, marks, kw = [(freq, freq_loops, pref, {}), (rare, rare_loops, avoid, dict(uniform=True))][k_]
         if chance:                                           # version 2: the size of the destination
             hp.diagram(ax, T_ref, o_ref, edges, 1.0, 1.0, fs=diagram_fs, room=diagram_fs, occ_labels=False,
-                       loops=loops, hit_T=marks, colour=line, compare=True, base_colour=other, **kw)
+                       loops=loops, hit_T=marks, colour=lines[k_], compare=True, base_colour=others[k_], **kw)
         else:                                                # version 1: the filter alone, one colour
             hp.diagram(ax, T_ref, o_ref, edges, 1.0, 1.0, fs=diagram_fs, room=diagram_fs, occ_labels=False,
-                       loops=loops, base_colour=line, **kw)
+                       loops=loops, base_colour=lines[k_], **kw)
 
-    ax = fig.add_subplot(gs[2])
-    ax.set_box_aspect(.62)
-    _task_person_panel(ax, co, st, st_transitions, ["transition_fit", *co.dyn, *co.occ],
-                       fs=9 / font, guides=guides, transitions=transitions, grow=font)
-    for t in fig.findobj(plt.matplotlib.text.Text):
-        if t.get_gid() != "scaled":
-            t.set_fontsize(t.get_fontsize() * font)
+    if strip == "column":
+        fig = _figure2_column(co, st, st_transitions, G, cohorts, col, dyns, draw_diagram, guides, transitions,
+                              font, column_width)
+    else:
+        fig = _figure2_strip(co, st, st_transitions, G, cohorts, col, dyns, draw_diagram, guides, transitions,
+                             font, gap, vertical)
     co.figure2_edges = {"frequent": freq, "rare": rare}
     lab = lambda a, b: f"{names[a]} -> {names[b]} ({T_ref[a, b]:.3f}"
     for what, E, L, M, tag in (("frequent", freq, freq_loops, pref, "preferred"),
@@ -1265,6 +1241,136 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
             print(f"    loop {names[k]} ({T_ref[k, k]:.3f}{', ' + tag if M[k, k] else ''})")
     save(fig, name, cfg)
     _show(fig)
+    return fig
+
+
+def _figure2_strip(co, st, st_transitions, G, cohorts, col, dyns, draw_diagram, guides, transitions, font, gap,
+                   vertical):
+    """Figure 2 with the top strip (strip = "horizontal" / "vertical")."""
+    from matplotlib.gridspec import GridSpec
+
+    K = co.cfg.K
+    fig = plt.figure(figsize=(18, 19))
+    gs = GridSpec(3, 1, figure=fig, height_ratios=[.42 if vertical else .3, 1, 1.05], hspace=.16)
+    nd = len(co.dyn)
+    gTop = gs[0].subgridspec(1, 3, width_ratios=[K, gap, nd * 1.15], wspace=0)
+    gO = gTop[0].subgridspec(1, K, wspace=0)                 # the occupancy plots touch: one shared axis
+    gD = gTop[2].subgridspec(1, nd, wspace=.75 if vertical else .45)
+
+    occ_max = max(float(np.nanmax([G[c][co.occ].mean().max() for c in cohorts])) * 1.4, .1)
+    for k, v in enumerate(co.occ):                           # 8 occupancy plots, one per state: its number,
+        _strip_panel(fig.add_subplot(gO[k]), G, cohorts, col, v, k == 0, xlim=(0, occ_max),   # one value axis,
+                     xlabel=f"State {k}", vertical=vertical, axis=k == 0, shade=k % 2 == 1, nbins=5)   # every other shaded
+        if k == 0:                                           # the shared value axis, named once
+            ax0 = fig.axes[-1]
+            (ax0.set_ylabel if vertical else ax0.set_xlabel)(
+                "Share of time in the state", fontsize=8, **({} if vertical else {"labelpad": 14}))
+    for r_, v in enumerate(dyns):                            # 5 dynamic-metric plots, names on the diagonal
+        _strip_panel(fig.add_subplot(gD[r_]), G, cohorts, col, v, False, xlim=fixed_range(co, v),
+                     xlabel=nice(v), vertical=vertical, rotate=35, nbins=6, shade=r_ % 2 == 1)
+    fig.legend(handles=[Line2D([], [], color=col[c], marker="o", ms=5, lw=1.3, label=cname(c)) for c in cohorts],
+               loc="upper center", ncol=len(cohorts), frameon=False, fontsize=9, bbox_to_anchor=(.5, .995))
+
+    gB = gs[1].subgridspec(1, 2, wspace=.05)
+    for k_ in range(2):
+        draw_diagram(fig.add_subplot(gB[k_]), k_)
+    ax = fig.add_subplot(gs[2])
+    ax.set_box_aspect(.62)
+    _task_person_panel(ax, co, st, st_transitions, ["transition_fit", *co.dyn, *co.occ],
+                       fs=9 / font, guides=guides, transitions=transitions, grow=font)
+    for t in fig.findobj(plt.matplotlib.text.Text):
+        if t.get_gid() != "scaled":
+            t.set_fontsize(t.get_fontsize() * font)
+    return fig
+
+
+def _crop_to_drawing(fig, ax, pad=.03):
+    """Set a diagram's limits to what it draws (circles, loops, arrows, names), symmetric and square,
+    so its box is as tall as its drawing."""
+    fig.canvas.draw()
+    r = fig.canvas.get_renderer()
+    inv = ax.transData.inverted()
+    ext = 0.0
+    for a in ax.get_children():
+        if not a.get_visible() or a is ax.patch or isinstance(a, plt.matplotlib.spines.Spine):
+            continue
+        try:
+            bb = a.get_window_extent(r)
+        except Exception:
+            continue
+        if bb.width <= 0 or bb.height <= 0 or not np.all(np.isfinite([bb.x0, bb.x1, bb.y0, bb.y1])):
+            continue
+        (x0, y0), (x1, y1) = inv.transform([[bb.x0, bb.y0], [bb.x1, bb.y1]])
+        if max(abs(x0), abs(x1), abs(y0), abs(y1)) < 3:      # ignore anything placed far outside
+            ext = max(ext, abs(x0), abs(x1), abs(y0), abs(y1))
+    if ext > 0:
+        ax.set_xlim(-ext - pad, ext + pad)
+        ax.set_ylim(-ext - pad, ext + pad)
+
+
+def _figure2_column(co, st, st_transitions, G, cohorts, col, dyns, draw_diagram, guides, transitions, font,
+                    column_width, W=16.0, Hd=8.5, gap_ab=.3, vgap=.6, marg=.3, legend_h=.35):
+    """Figure 2 with a as a column: a, b and c on one row of height H; b and c square (H x H) and
+    touching; a = column_width wide; a + b + c = W, the width of d. Inside a: the 8 occupancy plots
+    stacked on one shared axis, then the 5 dynamic metrics each on its own axis, one row height."""
+    K = co.cfg.K
+    Wa = column_width
+    H = (W - Wa - gap_ab) / 2
+    FW, FH = W + 2 * marg, marg + legend_h + H + vgap + Hd + marg
+    fig = plt.figure(figsize=(FW, FH))
+    top = marg + legend_h
+
+    def ax_in(x, y, w, h):                                   # inches from the row's top-left
+        return fig.add_axes([(marg + x) / FW, 1 - (top + y + h) / FH, w / FW, h / FH])
+
+    lab_w, ax_lab, gap_mid, dyn_axis = .85, .42, .25, .3
+    pw = Wa - lab_w
+    unit = (H - ax_lab - gap_mid - len(dyns) * dyn_axis) / (K + len(dyns))
+    occ_max = max(float(np.nanmax([G[c][co.occ].mean().max() for c in cohorts])) * 1.4, .1)
+
+    def rows(ax, v, lim, label, shade, axis_label=None, last=True):
+        if shade:
+            ax.set_facecolor("#ececec")
+        for j, c in enumerate(cohorts):
+            x = G[c][v].dropna()
+            h = stats.t.ppf(.975, max(len(x) - 1, 1)) * x.std(ddof=1) / np.sqrt(len(x)) if len(x) > 1 else np.nan
+            ax.plot([x.mean() - h, x.mean() + h], [j, j], color=col[c], lw=1.1)
+            ax.plot(x.mean(), j, "o", ms=2.8, color=col[c])
+        if lim is not None and np.all(np.isfinite(lim)):
+            ax.set_xlim(*lim)
+        ax.set_ylim(len(cohorts) - .4, -.6)
+        ax.set_yticks([])
+        ax.set_ylabel(label, rotation=0, ha="right", va="center", fontsize=8)
+        for sp in ("top", "right", "left"):
+            ax.spines[sp].set_visible(False)
+        if last:
+            ax.tick_params(labelsize=7, pad=1)
+            ax.locator_params(axis="x", nbins=4)
+            if axis_label:
+                ax.set_xlabel(axis_label, fontsize=8, labelpad=1)
+        else:
+            ax.tick_params(axis="x", bottom=False, labelbottom=False)
+            ax.spines["bottom"].set_visible(False)
+
+    y = 0.0
+    for k, v in enumerate(co.occ):                           # one shared axis, under the last state
+        rows(ax_in(lab_w, y, pw, unit), v, (0, occ_max), f"State {k}", k % 2 == 1,
+             "Share of time in the state", last=k == K - 1)
+        y += unit
+    y += ax_lab + gap_mid
+    for r_, v in enumerate(dyns):                            # each metric on its own axis
+        rows(ax_in(lab_w, y, pw, unit), v, fixed_range(co, v), nice(v).replace(" ", "\n", 1), r_ % 2 == 1)
+        y += unit + dyn_axis
+    for k_ in range(2):                                      # b and c: squares, cropped to their drawing
+        ax = ax_in(Wa + gap_ab + k_ * H, 0, H, H)
+        draw_diagram(ax, k_)
+        _crop_to_drawing(fig, ax)
+    ax = ax_in(0, H + vgap, W, Hd)                           # d: the full width
+    _task_person_panel(ax, co, st, st_transitions, ["transition_fit", *co.dyn, *co.occ],
+                       fs=9 / font, guides=guides, transitions=transitions, grow=font)
+    fig.legend(handles=[Line2D([], [], color=col[c], marker="o", ms=4, lw=1.1, label=cname(c)) for c in cohorts],
+               loc="upper left", ncol=len(cohorts), frameon=False, fontsize=8,
+               bbox_to_anchor=(marg / FW, 1 - marg * .6 / FH))
     return fig
 
 
