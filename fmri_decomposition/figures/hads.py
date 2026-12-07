@@ -406,8 +406,9 @@ def fig_factors(rows, cfg):
 
 def fig_performance(perf, cfg, title, legend, model, seeds=None, shares=None,
                     share_label=None, show=True, name="E1_performance", baseline=True,
-                    pairs=None, pair_set="all", use_q=True, pair_label=None):
-    """E1: one model, one panel per phenotype; x = bstm | fcm, colour = task, a line per task
+                    pairs=None, pair_set="all", use_q=True, pair_label=None, mean_ms=8):
+    """mean_ms: size of the mean's circle / diamond (and of its legend icon).
+    E1: one model, one panel per phenotype; x = bstm | fcm, colour = task, a line per task
     from bstm to fcm; mean ± sd over the fold seeds (and each seed as a dot, from `seeds`), over
     that model's Age + Sex baseline. legend = the label of each tree (what was selected).
     Underneath (shares, Study.block_shares): what the bstm model uses, one row per variable type
@@ -442,7 +443,7 @@ def fig_performance(perf, cfg, title, legend, model, seeds=None, shares=None,
             # steeper the more convincing -- when the x axis is nominal and
             # the only content is "these two numbers". The points and their
             # intervals say it without the rhetoric.
-            ax.errorbar(x, h["mean"], yerr=h["std"], fmt=marker[task], ls="none", ms=8, lw=1.6, color=colour[task],
+            ax.errorbar(x, h["mean"], yerr=h["std"], fmt=marker[task], ls="none", ms=mean_ms, lw=1.6, color=colour[task],
                         mec=SURFACE, mew=1, zorder=3)
             if seeds is not None:                              # each fold seed, beside its mean
                 for i, tree in enumerate(trees):
@@ -513,7 +514,7 @@ def fig_performance(perf, cfg, title, legend, model, seeds=None, shares=None,
                           "share of mean |SHAP| (out-of-fold), one dot per fold seed",
                           fontsize=8)
             ax.set_title(f"BS Model · what the {model} model uses ({lab})", fontsize=9)
-    fig.legend(handles=[Line2D([], [], ls="none", marker=marker[t], ms=7, color=colour[t], label=t) for t in tasks] +
+    fig.legend(handles=[Line2D([], [], ls="none", marker=marker[t], ms=mean_ms * 7 / 8, color=colour[t], label=t) for t in tasks] +
                        ([Patch(color=BLOCK_COLOUR[b], label=b) for b in order] if shares is not None else []) +
                        ([Patch(color=MUTED, alpha=.35, label=f"{model} on Age + Sex only (the baseline) ± sd")]
                         if baseline else []) +
