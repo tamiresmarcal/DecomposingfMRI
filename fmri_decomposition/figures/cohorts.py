@@ -1864,6 +1864,131 @@ def guide_table(co, st, st_transitions=None, guides=(.01, .06), min_occ=0.01, in
     return out.sort_values(f"P(tier) {sort_by}", ascending=False).reset_index(drop=True).round(3)
 
 
+# -- Supplementary Table: mean, VPC task, VPC person and class of every property -----------------
+VPC_CLASSES = ("shared", "participant", "task", "task and participant")
+_SUPP_FAMILIES = {"dynamics": "Dynamic metrics", "occupancy": "Occupancy",
+                  "transitions": r"Transitions $p(j\mid i)$"}
+_SUPP_NAMES = {"switch_rate": "Switch rate", "entropy_rate_bits": "Entropy rate (bits)",
+               "mean_dwell_s": "Mean dwell time (s)", "dispersion": "Dispersion",
+               "n_distinct_transitions": "Number of distinct transitions",
+               "transition_fit": "Transition structure (fit to reference)"}
+#: dropped from the table: summary profiles the manuscript no longer reports
+_SUPP_DROP = ("occupancy_fit", "dynamics_fit")
+
+
+def _guides(guides):
+    """GUIDES as the notebooks write it: True / None = the conventional (.01, .06)."""
+    return (.01, .06) if guides is True or guides is None else tuple(guides)
+
+
+def vpc_class(vpc_task, vpc_person, hi=.06):
+    """The class of a property from its two VPCs against the bound of a medium effect `hi`."""
+    return VPC_CLASSES[2 * bool(vpc_task >= hi) + bool(vpc_person >= hi)]
+
+
+def reference_means(co):
+    """The mean of every property as Figure 2e weighs it: each cohort's mean over all its tasks
+    (co.groups(by="cohort", tasks="all")), then every cohort once. Transitions: p(j | i) of the
+    reference graph, i.e. the mean of the cohorts' row-normalised matrices (co._graph).
+    Returns (means: Series by variable, T: K x K p(j | i))."""
+    G = co.groups(by="cohort", tasks="all")
+    means = pd.concat([d.mean(numeric_only=True) for d in G.values()], axis=1).mean(axis=1)
+    T = np.mean([co._graph(d.mean(numeric_only=True))[0] for d in G.values()], axis=0)
+    return means, T
+
+
+def vpc_supp_rows(tab, means, T, hi=.06):
+    """guide_table(..., inside=False) + the reference means -> one row per property, with its
+    class, sorted by family (dynamics, occupancy, transitions), class, then mean (largest first)."""
+    t = tab[~tab["variable"].isin(_SUPP_DROP)].copy()
+
+    def mean_of(v):
+        v = str(v)
+        if "->" in v:
+            a, b = (int(x) for x in v.split("->"))
+            return float(T[a, b])
+        return float(means.get(v, np.nan))
+    t["mean"] = [mean_of(v) for v in t["variable"]]
+    t["class"] = [vpc_class(a, b, hi) for a, b in zip(t["VPC task"], t["VPC person"])]
+    t["_f"] = t["family"].map({"dynamics": 0, "occupancy": 1, "transitions": 2}).fillna(3)
+    t["_c"] = t["class"].map({c: i for i, c in enumerate(VPC_CLASSES)})
+    t["_m"] = -t["mean"].fillna(-np.inf)
+    return t.sort_values(["_f", "_c", "_m"]).drop(columns=["_f", "_c", "_m"]).reset_index(drop=True)
+
+
+def _supp_label(v):
+    v = str(v)
+    nm = lambda k: sn.label(k, "name")
+    if v.startswith("occ_"):
+        return nm(v[4:])
+    if "->" in v:
+        a, b = v.split("->")
+        return rf"{nm(a)} $\rightarrow$ {nm(b)}"
+    return _SUPP_NAMES.get(v, v.replace("_", " "))
+
+
+def _supp_mean(v, var):
+    if not np.isfinite(v):
+        return "--"
+    return f"{v:.1f}" if var in ("mean_dwell_s", "n_distinct_transitions") else f"{v:.2f}"
+
+
+def _supp_ci(v, lo, hi):
+    if not np.isfinite(v):
+        return "--"
+    return f"{v:.2f} [{lo:.2f}, {hi:.2f}]" if np.isfinite(lo) and np.isfinite(hi) else f"{v:.2f}"
+
+
+def vpc_supp_tex(rows, hi=.06, label="tab:vpc", fontsize=r"\scriptsize", stretch=0.78):
+    """The LaTeX of the supplementary table, on one page: `fontsize` and `stretch` (the row
+    spacing, \\arraystretch) are the two knobs if it does not fit."""
+    lines = []
+    for fam, g in rows.groupby("family", sort=False):
+        lines.append(rf"\multicolumn{{5}}{{l}}{{\textit{{{_SUPP_FAMILIES.get(fam, fam)}}}}} \\")
+        for _, r in g.iterrows():
+            lines.append(" & ".join([
+                _supp_label(r["variable"]), _supp_mean(r["mean"], r["variable"]),
+                _supp_ci(r["VPC task"], r.get("task_lo", np.nan), r.get("task_hi", np.nan)),
+                _supp_ci(r["VPC person"], r.get("person_lo", np.nan), r.get("person_hi", np.nan)),
+                r["class"]]) + r" \\")
+    caption = (
+        r"\textbf{Mean value and variance partition of every brain-state property.} "
+        r"Mean: each cohort's mean over all its tasks, every cohort weighted equally (as in "
+        r"Fig.~\ref{fig:stable}e); for transitions, $p(j\mid i)$ of the reference graph. "
+        r"VPC: proportion of within-cohort variance attributable to the task or to the participant, "
+        r"with its 95\% CI (mixed model; see Methods, `Cross-cohort analyses'). Class, from the "
+        rf"conventional bound of a medium effect ({hi:g})~\cite{{Cohen_2013}}: shared, both VPCs "
+        rf"$<{hi:g}$; participant, $\mathrm{{VPC}}_{{\mathrm{{person}}}}\geq{hi:g}$ only; task, "
+        rf"$\mathrm{{VPC}}_{{\mathrm{{task}}}}\geq{hi:g}$ only; task and participant, both $\geq{hi:g}$. "
+        r"Rows ordered by property, class and mean.")
+    return "\n".join([
+        r"\begin{table}[p]", r"\centering", fontsize,
+        r"\setlength{\tabcolsep}{4pt}", rf"\renewcommand{{\arraystretch}}{{{stretch}}}",
+        rf"\caption{{{caption}}}", rf"\label{{{label}}}",
+        r"\begin{tabular}{lrllr}", r"\toprule",
+        r"Property & Mean & $\mathrm{VPC}_{\mathrm{task}}$ [95\% CI] & "
+        r"$\mathrm{VPC}_{\mathrm{person}}$ [95\% CI] & Class \\",
+        r"\midrule", *lines, r"\bottomrule", r"\end{tabular}", r"\end{table}", ""])
+
+
+def vpc_supplementary_table(co, st, st_transitions=None, guides=True, out_dir=None, **tex):
+    """Supplementary Table: every property's mean (weighted as Figure 2e), VPC task and VPC person
+    with their 95% CI, and its class (shared / participant / task / task and participant).
+    Writes supp_vpc.tex and supp_vpc.csv to `out_dir` when given; returns (rows, tex)."""
+    lo, hi = _guides(guides)
+    tab = guide_table(co, st, st_transitions=st_transitions, guides=(lo, hi), inside=False)
+    means, T = reference_means(co)
+    rows = vpc_supp_rows(tab, means, T, hi)
+    tex_s = vpc_supp_tex(rows, hi, **tex)
+    if out_dir is not None:
+        from pathlib import Path
+        out = Path(out_dir)
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "supp_vpc.tex").write_text(tex_s)
+        rows.to_csv(out / "supp_vpc.csv", index=False)
+    return rows, tex_s
+
+
 def fig_guide_bars(co, tab, order=("task", "person"), dot="below", use_q=True, guides=(.01, .06), name="vpc_bars",
                    fs=8, labels="both", max_elements=None, ci=False, stars="two", show="both",
                    marked="none"):

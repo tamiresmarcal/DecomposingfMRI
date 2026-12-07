@@ -1,0 +1,67 @@
+"""Supplementary VPC table: class, order, means and the LaTeX it writes (synthetic, no data)."""
+import numpy as np
+import pandas as pd
+import pytest
+
+from fmri_decomposition.figures import cohorts as cp
+
+
+def _tab():
+    rows = [  # variable, family, VPC task, VPC person
+        ("switch_rate", "dynamics", .11, .36),
+        ("mean_dwell_s", "dynamics", .04, .35),
+        ("occ_4", "occupancy", .10, .15),
+        ("occ_6", "occupancy", .08, .00),
+        ("occ_0", "occupancy", .05, .22),
+        ("occupancy_fit", "occupancy", .45, .10),       # dropped: no longer reported
+        ("0->0", "transitions", .02, .01),
+        ("0->1", "transitions", .40, .02),
+        ("1->0", "transitions", .01, .02),
+    ]
+    t = pd.DataFrame(rows, columns=["variable", "family", "VPC task", "VPC person"])
+    for k in ("task", "person"):
+        t[f"{k}_lo"], t[f"{k}_hi"] = t[f"VPC {k}"] - .01, t[f"VPC {k}"] + .01
+    return t
+
+
+def _means():
+    m = pd.Series({"switch_rate": .3, "mean_dwell_s": 9.87, "occ_4": .12, "occ_6": .2, "occ_0": .15})
+    T = np.array([[.7, .3], [.5, .5]])
+    return m, T
+
+
+@pytest.mark.parametrize("a, b, want", [(.02, .01, "shared"), (.02, .3, "participant"),
+                                        (.4, .02, "task"), (.1, .3, "task and participant"),
+                                        (.06, .06, "task and participant")])
+def test_vpc_class(a, b, want):
+    assert cp.vpc_class(a, b, .06) == want
+
+
+def test_guides_true_is_the_default_pair():
+    assert cp._guides(True) == (.01, .06) and cp._guides(None) == (.01, .06)
+    assert cp._guides((.02, .1)) == (.02, .1)
+
+
+def test_rows_order_means_and_drop():
+    m, T = _means()
+    r = cp.vpc_supp_rows(_tab(), m, T, .06)
+    assert "occupancy_fit" not in set(r["variable"])
+    assert list(r["family"].drop_duplicates()) == ["dynamics", "occupancy", "transitions"]
+    # within a family: class order, then mean (largest first)
+    occ = r[r["family"] == "occupancy"]
+    assert list(occ["variable"]) == ["occ_0", "occ_6", "occ_4"]        # participant, task, both
+    tr = r[r["family"] == "transitions"]
+    assert list(tr["variable"]) == ["0->0", "1->0", "0->1"]            # shared (.7, .5), task
+    assert tr.set_index("variable").loc["0->1", "mean"] == pytest.approx(.3)
+
+
+def test_tex_has_every_row_and_compiles_shape():
+    m, T = _means()
+    r = cp.vpc_supp_rows(_tab(), m, T, .06)
+    tex = cp.vpc_supp_tex(r, .06)
+    body = [l for l in tex.splitlines() if l.endswith(r"\\") and "&" in l and "Property" not in l]
+    assert len(body) == len(r)
+    assert tex.count(r"\multicolumn{5}") == 3
+    assert r"\label{tab:vpc}" in tex and r"\scriptsize" in tex
+    assert "9.9" in tex                                                # mean dwell, one decimal
+    assert all(l.count("&") == 4 for l in body)
