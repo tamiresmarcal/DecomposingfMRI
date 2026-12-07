@@ -146,6 +146,9 @@ class Settings:
     seeds_stab: list = field(default_factory=lambda: [0, 1, 2, 3, 4])
     highlight_top: int | float | str | None = 8   # model_marks: top N | "all" | share of |SHAP| (0-1)
     stable_min: float | None = 0.8      # model_marks: share of seeds in the top; None = no stability filter
+    effect_on: str = "p"                # model_marks, the transitions' Cohen's d on: "p" = p(j | i) | "chance" = the
+                                        # chance ratio [p(j|i)/(1-p(i|i))] / [pi_j/(1-pi_i)] (loops: p(i|i)/pi_i), i.e.
+                                        # the change beyond what the target state's occupancy predicts
     min_pp: float = 0.5                 # model_marks: |change| >= min_pp percentage points (0 = no cut)
     n_red: int | None = None            # model_marks: exactly n red per panel -- down the |SHAP| ranking of every
                                         # graph feature, the first n that pass the other criteria (None: highlight_top)
@@ -267,6 +270,24 @@ def as_p_cond(d, K):
     s = M.sum(2, keepdims=True)
     return pd.DataFrame(np.divide(M, s, out=np.zeros_like(M), where=s > 0).reshape(len(d), -1),
                         columns=cols, index=d.index)
+
+def chance_ratio_table(t, K):
+    """p(j | i) columns ("i->j") -> chance ratios, per row: [p(j|i)/(1-p(i|i))] / [pi_j/(1-pi_i)] for i != j,
+    p(i|i)/pi_i for the loops; pi = the occ_k columns. Undefined (nan) where a denominator is 0."""
+    t = t.copy()
+    P = np.stack([t[[f"{i}->{j}" for j in range(K)]].to_numpy(float) for i in range(K)], 1)   # rows, i, j
+    pi = t[[f"occ_{k}" for k in range(K)]].to_numpy(float)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        stay = np.diagonal(P, axis1=1, axis2=2)
+        R = (P / (1 - stay)[:, :, None]) / (pi[:, None, :] / (1 - pi)[:, :, None])
+        idx = np.arange(K)
+        R[:, idx, idx] = stay / pi
+    R[~np.isfinite(R)] = np.nan
+    for i in range(K):
+        for j in range(K):
+            t[f"{i}->{j}"] = R[:, i, j]
+    return t
+
 
 def conditional(d, K):
     """A copy of a transition table with the cells as p(j | i)."""
@@ -1175,6 +1196,10 @@ class Study:
             d = self.table(space, task)
             m = self.groups(d)
             per_subject = pd.concat([as_p_cond(d, K), d[[f"occ_{k}" for k in range(K)]]], axis=1)
+            if c.effect_on == "chance":                       # the transitions as chance ratios, per participant
+                per_subject = chance_ratio_table(per_subject, K)
+            elif c.effect_on != "p":
+                raise SystemExit('effect_on must be "p" or "chance"')
             for lab in c.targets:
                 dd = deep[task, lab]
                 order = np.argsort(np.abs(dd["S"]).mean(0))[::-1]
@@ -1190,7 +1215,7 @@ class Study:
                     if c.n_red and n_hit >= c.n_red:
                         break
                     name = dd["names"][v]
-                    a, b = per_subject.loc[m[lab], name], per_subject.loc[m["Normal"], name]
+                    a, b = per_subject.loc[m[lab], name].dropna(), per_subject.loc[m["Normal"], name].dropna()
                     sd = np.sqrt(((len(a) - 1) * a.var() + (len(b) - 1) * b.var()) / (len(a) + len(b) - 2))
                     cohen = (a.mean() - b.mean()) / sd if sd > 0 else 0.0
                     change = self._change(pooled, (task, lab), (task, "Normal"), dd["blocks"][v], name)
