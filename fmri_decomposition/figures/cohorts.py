@@ -1171,8 +1171,8 @@ def _strip_panel(ax, G, cohorts, col, v, first, xlim=None, xlabel=None, vertical
 def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, transitions="median",
                 chance=True, chance_margin=1.0, font=1.3, diagram_fs=1.6, gap=1.0, strip="horizontal",
                 line_colour=None, other_colour=None,
-                dyn_order=("mean_dwell_s", "switch_rate", "n_distinct_transitions", "entropy_rate_bits",
-                           "dispersion"), name="figure2"):
+                dyn_order=("mean_dwell_s", "n_distinct_transitions", "dispersion", "switch_rate",
+                           "entropy_rate_bits"), name="figure2"):
     """Figure 2, no titles or panel letters (added by hand):
     top, one strip of 8 + 5 small horizontal plots of the same size -- the occupancy of each state,
     a gap, then each dynamic metric -- each cohort's mean and 95% CI over its people (every task
