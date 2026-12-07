@@ -1170,7 +1170,9 @@ def _strip_panel(ax, G, cohorts, col, v, first, xlim=None, xlabel=None, vertical
 
 def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, transitions="median",
                 chance=True, chance_margin=1.0, font=1.3, diagram_fs=1.6, gap=1.0, strip="horizontal",
-                line_colour=None, other_colour=None, name="figure2"):
+                line_colour=None, other_colour=None,
+                dyn_order=("mean_dwell_s", "switch_rate", "n_distinct_transitions", "entropy_rate_bits",
+                           "dispersion"), name="figure2"):
     """Figure 2, no titles or panel letters (added by hand):
     top, one strip of 8 + 5 small horizontal plots of the same size -- the occupancy of each state,
     a gap, then each dynamic metric -- each cohort's mean and 95% CI over its people (every task
@@ -1217,7 +1219,8 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
     for k, v in enumerate(co.occ):                           # 8 occupancy plots, one per state: its number,
         _strip_panel(fig.add_subplot(gO[k]), G, cohorts, col, v, k == 0, xlim=(0, occ_max),   # one value axis,
                      xlabel=str(k), vertical=vertical, axis=k == 0, shade=k % 2 == 1, nbins=5)   # every other shaded
-    for r_, v in enumerate(co.dyn):                          # 5 dynamic-metric plots, names on the diagonal
+    dyns = [v for v in dyn_order if v in co.dyn] + [v for v in co.dyn if v not in dyn_order]
+    for r_, v in enumerate(dyns):                            # 5 dynamic-metric plots, names on the diagonal
         _strip_panel(fig.add_subplot(gD[r_]), G, cohorts, col, v, False, xlim=fixed_range(co, v),
                      xlabel=nice(v), vertical=vertical, rotate=35, nbins=6, shade=r_ % 2 == 1)
     fig.legend(handles=[Line2D([], [], color=col[c], marker="o", ms=5, lw=1.3, label=cname(c)) for c in cohorts],
