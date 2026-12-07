@@ -1207,7 +1207,7 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
                      xlabel=str(k), vertical=vertical, axis=k == 0, shade=k % 2 == 1, nbins=5)   # every other shaded
     for r_, v in enumerate(co.dyn):                          # 5 dynamic-metric plots, names on the diagonal
         _strip_panel(fig.add_subplot(gD[r_]), G, cohorts, col, v, False, xlim=fixed_range(co, v),
-                     xlabel=nice(v), vertical=vertical, rotate=35, nbins=6)
+                     xlabel=nice(v), vertical=vertical, rotate=35, nbins=6, shade=r_ % 2 == 1)
     fig.legend(handles=[Line2D([], [], color=col[c], marker="o", ms=5, lw=1.3, label=cname(c)) for c in cohorts],
                loc="upper center", ncol=len(cohorts), frameon=False, fontsize=9, bbox_to_anchor=(.5, .995))
 
