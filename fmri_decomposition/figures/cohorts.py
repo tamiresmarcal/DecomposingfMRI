@@ -1867,7 +1867,7 @@ def guide_table(co, st, st_transitions=None, guides=(.01, .06), min_occ=0.01, in
 # -- Supplementary Table: mean, VPC task, VPC person and class of every property -----------------
 VPC_CLASSES = ("shared", "participant", "task", "task and participant")
 _SUPP_FAMILIES = {"dynamics": "Dynamic metrics", "occupancy": "Occupancy",
-                  "transitions": r"Transitions $p(j\mid i)$"}
+                  "transitions": r"Transitions $\boldsymbol{p(j\mid i)}$"}
 _SUPP_NAMES = {"switch_rate": "Switch rate", "entropy_rate_bits": "Entropy rate (bits)",
                "mean_dwell_s": "Mean dwell time (s)", "dispersion": "Dispersion",
                "n_distinct_transitions": "Number of distinct transitions",
@@ -1957,7 +1957,7 @@ def vpc_supp_tex(rows, hi=.06, label="tab:vpc", fontsize=r"\scriptsize", stretch
     spacing, \\arraystretch) are the two knobs if it does not fit."""
     lines = []
     for fam, g in rows.groupby("family", sort=False):
-        lines.append(rf"\multicolumn{{5}}{{l}}{{\textit{{{_SUPP_FAMILIES.get(fam, fam)}}}}} \\")
+        lines.append(rf"\multicolumn{{5}}{{l}}{{\textbf{{\textit{{{_SUPP_FAMILIES.get(fam, fam)}}}}}}} \\")
         for _, r in g.iterrows():
             lines.append(" & ".join([
                 _supp_label(r["variable"]), _supp_mean(r["mean"], r["variable"]),
