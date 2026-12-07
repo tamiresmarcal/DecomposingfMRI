@@ -1873,7 +1873,7 @@ _SUPP_NAMES = {"switch_rate": "Switch rate", "entropy_rate_bits": "Entropy rate 
                "n_distinct_transitions": "Number of distinct transitions",
                "transition_fit": "Transition structure (fit to reference)"}
 #: dropped from the table: summary profiles the manuscript no longer reports
-_SUPP_DROP = ("occupancy_fit", "dynamics_fit")
+_SUPP_DROP = ("occupancy_fit", "dynamics_fit", "transition_fit")
 
 
 def _guides(guides):
@@ -1949,7 +1949,7 @@ def _supp_mean(v, var):
 def _supp_ci(v, lo, hi):
     if not np.isfinite(v):
         return "--"
-    return f"{v:.2f}" if _ci_degenerate(lo, hi) else f"{v:.2f} [{lo:.2f}, {hi:.2f}]"
+    return rf"{v:.2f}$^{{\dagger}}$" if _ci_degenerate(lo, hi) else f"{v:.2f} [{lo:.2f}, {hi:.2f}]"
 
 
 def vpc_supp_tex(rows, hi=.06, label="tab:vpc", fontsize=r"\scriptsize", stretch=0.72):
@@ -1969,9 +1969,9 @@ def vpc_supp_tex(rows, hi=.06, label="tab:vpc", fontsize=r"\scriptsize", stretch
         r"Mean: each cohort's mean over all its tasks, every cohort weighted equally (as in "
         r"Fig.~\ref{fig:stable}e); for transitions, $p(j\mid i)$ of the reference graph. "
         r"VPC: proportion of within-cohort variance attributable to the task or to the participant, "
-        r"with its 95\% CI (mixed model; see Methods, `Cross-cohort analyses'); no interval is given "
-        r"where the variance component lay at the boundary and the interval could not be estimated. "
-        r"Class, from the "
+        r"with its 95\% CI (mixed model; see Methods, `Cross-cohort analyses'). $^{\dagger}$No "
+        r"interval: a variance component of the model was estimated at zero, where the interval "
+        r"cannot be estimated. Class, from the "
         rf"conventional bound of a medium effect ({hi:g})~\cite{{Cohen_2013}}: shared, both VPCs "
         rf"$<{hi:g}$; participant, $\mathrm{{VPC}}_{{\mathrm{{person}}}}\geq{hi:g}$ only; task, "
         rf"$\mathrm{{VPC}}_{{\mathrm{{task}}}}\geq{hi:g}$ only; task and participant, both $\geq{hi:g}$. "
