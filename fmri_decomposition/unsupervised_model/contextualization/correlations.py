@@ -321,7 +321,8 @@ def state_means_any_layout(root: Path, atlas: str, window_s, state_col: str,
         feats = frames.feature_columns(shards[0])
         if features is None:
             features = feats
-        ident, X, dropped = _read_frames(root, atlas, cohort, feats, band, zscore, kept)
+        ident, X, dropped = _read_frames_by_tr(root, atlas, cohort, feats, band, zscore, kept,
+                                               sorted(set(lab["task"])))
         skipped += dropped
         ident = ident.reset_index(drop=True)
         ident["task"], ident["sub"] = ident["task"].astype(str), ident["sub"].astype(str)
@@ -381,6 +382,31 @@ def state_means_any_layout(root: Path, atlas: str, window_s, state_col: str,
           f"{subj.index.get_level_values(0).nunique()} subjects "
           f"({'frames' if per_tr else f'frames under {int(n_rows.sum())} windows'})")
     return grp, subj
+
+
+def _read_frames_by_tr(root, atlas, cohort, feats, band, zscore, kept, tasks):
+    """_read_frames for a whole cohort, or task by task when its tasks were acquired at different
+    TRs (Cam-CAN: rest 1.97 s, movie 2.47 s). frames.read_cohort refuses to pool two TRs -- one
+    read applies one TR to the band-pass and the time axis -- so each task is read on its own and
+    the frames stacked; the state maps are means of frames, which do not care which read they
+    came from."""
+    try:
+        return _read_frames(root, atlas, cohort, feats, band, zscore, kept)
+    except SystemExit as e:
+        if "more than one TR" not in str(e):
+            raise
+    idents, Xs, dropped = [], [], []
+    for task in tasks:
+        keep = {x for x in kept if x[0] == task}
+        if not keep:
+            continue
+        i, x, d = _read_frames(root, atlas, cohort, feats, band, zscore, keep, task=task)
+        idents.append(i.reset_index(drop=True))
+        Xs.append(x)
+        dropped += d
+    if not idents:
+        raise SystemExit(f"cohort={cohort} at atlas={atlas}: no task left to read ({tasks})")
+    return pd.concat(idents, ignore_index=True), np.concatenate(Xs, axis=0), dropped
 
 
 def _read_frames(root, atlas, cohort, feats, band, zscore, kept, task=None):
