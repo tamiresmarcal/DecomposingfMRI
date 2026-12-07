@@ -1116,26 +1116,43 @@ def chance_marks(graphs, margin=1.0):
     return pref, avoid
 
 
-def _strip_panel(ax, G, cohorts, col, v, first, xlim=None, xlabel=None):
-    """One horizontal plot of the top strip: each cohort's mean and 95% CI over its people."""
+def _strip_panel(ax, G, cohorts, col, v, first, xlim=None, xlabel=None, vertical=False):
+    """One plot of the top strip: each cohort's mean and 95% CI over its people. vertical=False:
+    the value on x, the cohorts as rows, the name under it; True: the value on y, the cohorts side
+    by side, the name above it. xlim: the value's range, whichever axis it is on."""
     for j, c in enumerate(cohorts):
         x = G[c][v].dropna()
         h = stats.t.ppf(.975, max(len(x) - 1, 1)) * x.std(ddof=1) / np.sqrt(len(x)) if len(x) > 1 else np.nan
-        ax.plot([x.mean() - h, x.mean() + h], [j, j], color=col[c], lw=1.3)
-        ax.plot(x.mean(), j, "o", ms=4, color=col[c])
-    ax.set_ylim(len(cohorts) - .4, -.6)
-    ax.set_yticks([])
-    if xlim is not None and np.all(np.isfinite(xlim)):
-        ax.set_xlim(*xlim)
-    ax.set_xlabel(xlabel or nice(v), fontsize=8)
-    for sp in ("top", "right", "left"):
+        if vertical:
+            ax.plot([j, j], [x.mean() - h, x.mean() + h], color=col[c], lw=1.3)
+            ax.plot(j, x.mean(), "o", ms=4, color=col[c])
+        else:
+            ax.plot([x.mean() - h, x.mean() + h], [j, j], color=col[c], lw=1.3)
+            ax.plot(x.mean(), j, "o", ms=4, color=col[c])
+    ok = xlim is not None and np.all(np.isfinite(xlim))
+    if vertical:
+        ax.set_xlim(-.6, len(cohorts) - .4)
+        ax.set_xticks([])
+        if ok:
+            ax.set_ylim(*xlim)
+        ax.set_title(xlabel or nice(v), fontsize=8)
+        hide = ("top", "right", "bottom")
+    else:
+        ax.set_ylim(len(cohorts) - .4, -.6)
+        ax.set_yticks([])
+        if ok:
+            ax.set_xlim(*xlim)
+        ax.set_xlabel(xlabel or nice(v), fontsize=8)
+        hide = ("top", "right", "left")
+    for sp in hide:
         ax.spines[sp].set_visible(False)
     ax.tick_params(labelsize=7)
-    ax.locator_params(axis="x", nbins=3)
+    ax.locator_params(axis="y" if vertical else "x", nbins=3)
 
 
 def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, transitions="median",
-                chance=True, chance_margin=1.0, font=1.3, diagram_fs=1.6, gap=1.0, name="figure2"):
+                chance=True, chance_margin=1.0, font=1.3, diagram_fs=1.6, gap=1.0, strip="horizontal",
+                name="figure2"):
     """Figure 2, no titles or panel letters (added by hand):
     top, one strip of 8 + 5 small horizontal plots of the same size -- the occupancy of each state,
     a gap, then each dynamic metric -- each cohort's mean and 95% CI over its people (every task
@@ -1146,9 +1163,14 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
     diagram, the arrows preferred over chance in every cohort and, in the rare one, those avoided in
     every cohort (Figure 2e's ratio, > chance_margin / < 1 / chance_margin); the others stay grey.
     The circles keep their area but carry the names only (the time in state is in the strip);
-    bottom, VPC task x VPC person (st = mixed_tables' first table)."""
+    bottom, VPC task x VPC person (st = mixed_tables' first table).
+    strip: "horizontal" (the value on x, the cohorts as rows) | "vertical" (the value on y, the
+    cohorts side by side, a little taller)."""
     from matplotlib.gridspec import GridSpec
 
+    if strip not in ("horizontal", "vertical"):
+        raise SystemExit('strip must be "horizontal" or "vertical"')
+    vertical = strip == "vertical"
     cfg, K = co.cfg, co.cfg.K
     col = colours(cfg)
     G = co.groups(by="cohort", tasks="all")
@@ -1160,18 +1182,18 @@ def fig_figure2(co, st, st_transitions=None, p_high=.1, p_low=.01, guides=True, 
     pref, avoid = chance_marks(graphs, chance_margin)
 
     fig = plt.figure(figsize=(18, 19))
-    gs = GridSpec(3, 1, figure=fig, height_ratios=[.3, 1, 1.05], hspace=.16)
+    gs = GridSpec(3, 1, figure=fig, height_ratios=[.42 if vertical else .3, 1, 1.05], hspace=.16)
     nd = len(co.dyn)
-    gA = gs[0].subgridspec(1, K + nd + 1, width_ratios=[1] * K + [gap] + [1] * nd, wspace=.35)
+    gA = gs[0].subgridspec(1, K + nd + 1, width_ratios=[1] * K + [gap] + [1] * nd, wspace=.55 if vertical else .35)
     occ_max = max(float(np.nanmax([G[c][co.occ].mean().max() for c in cohorts])) * 1.4, .1)
     names = [sn.label(k, "name") if sn.active() else f"S{k}" for k in range(K)]
     import textwrap
     for k, v in enumerate(co.occ):                           # 8 occupancy plots, one per state
         _strip_panel(fig.add_subplot(gA[k]), G, cohorts, col, v, k == 0, xlim=(0, occ_max),
-                     xlabel=textwrap.fill(names[k], 12))
+                     xlabel=textwrap.fill(names[k], 12), vertical=vertical)
     for r_, v in enumerate(co.dyn):                          # 5 dynamic-metric plots
         _strip_panel(fig.add_subplot(gA[K + 1 + r_]), G, cohorts, col, v, False, xlim=fixed_range(co, v),
-                     xlabel=textwrap.fill(nice(v), 12))
+                     xlabel=textwrap.fill(nice(v), 12), vertical=vertical)
     fig.legend(handles=[Line2D([], [], color=col[c], marker="o", ms=5, lw=1.3, label=cname(c)) for c in cohorts],
                loc="upper center", ncol=len(cohorts), frameon=False, fontsize=9, bbox_to_anchor=(.5, .995))
 
