@@ -1294,3 +1294,55 @@ def fig_group_differences(gd, cfg, top_n=None, stars="q", min_d=0.2, name="group
             plt.show()
         figs.append(fig)
     return figs
+
+
+def fig_shap_dependence(deep, marks, cfg, top=2, name="shap_dependence", fontsize=9):
+    """SHAP dependence plots of each panel's `top` highlighted features (marks hit, by rank), as
+    shap.dependence_plot draws them, without the shap package: x = the feature's value per
+    participant, y = its SHAP value, colour = the value of the other highlighted feature (for 2:
+    the 1st coloured by the 2nd and the 2nd by the 1st). A vertical colour gradient along the
+    trend means the two features interact in the model. Rows = tasks; columns = phenotype x feature.
+    deep[(task, group)] = dict(X, S, names) (Study.full / Study.deep). Returns {(task, group, feature):
+    interaction rho} -- the Spearman of what is left of the feature's SHAP once its own value is
+    accounted for (cubic fit on x) with the other feature's value: ~0 = no interaction."""
+    from fmri_decomposition.figures import state_names as sn
+    tasks, groups = list(cfg.tasks), list(cfg.targets)
+    fig, axes = plt.subplots(len(tasks), len(groups) * top, squeeze=False,
+                             figsize=(3.4 * len(groups) * top, 3.2 * len(tasks)))
+    out = {}
+    for i, t in enumerate(tasks):
+        for g_, g in enumerate(groups):
+            dd = deep[t, g]
+            names = list(dd["names"])
+            hit = marks[(marks["task"] == t) & (marks["group"] == g) & marks["hit"]].sort_values("rank")
+            feats = [v for v in hit["variable"] if v in names][:top]
+            for k in range(top):
+                ax = axes[i, g_ * top + k]
+                if k >= len(feats):
+                    ax.axis("off")
+                    continue
+                f = names.index(feats[k])
+                o = names.index(feats[(k + 1) % len(feats)]) if len(feats) > 1 else f
+                x, s, c = dd["X"][:, f], dd["S"][:, f], dd["X"][:, o]
+                ok = np.isfinite(x) & np.isfinite(s) & np.isfinite(c)
+                sc = ax.scatter(x[ok], s[ok], c=c[ok], cmap="coolwarm", s=10, lw=0, alpha=.8,
+                                vmin=np.nanpercentile(c, 5), vmax=np.nanpercentile(c, 95))
+                ax.axhline(0, color=MUTED if "MUTED" in globals() else "0.6", lw=.6, zorder=0)
+                cb = fig.colorbar(sc, ax=ax, fraction=.05, pad=.02)
+                cb.set_label(sn.var_label(names[o]), fontsize=fontsize)
+                cb.ax.tick_params(labelsize=fontsize)
+                rho = np.nan                                   # SHAP left after its own value, vs the other's value
+                if ok.sum() > 5 and np.ptp(x[ok]) > 0:
+                    z = (x[ok] - x[ok].mean()) / x[ok].std()
+                    resid = s[ok] - np.polyval(np.polyfit(z, s[ok], 3), z)
+                    rho = stats.spearmanr(resid, c[ok])[0]
+                out[t, g, names[f]] = rho
+                ax.set_xlabel(sn.var_label(names[f]), fontsize=fontsize)
+                ax.set_ylabel("SHAP value", fontsize=fontsize)
+                ax.set_title(f"{g} · {t} · #{int(hit['rank'].iloc[k])}  (interaction ρ {rho:+.2f})",
+                             fontsize=fontsize, loc="left", gid="verbatim")
+                ax.tick_params(labelsize=fontsize)
+    fig.tight_layout()
+    save(fig, name, cfg)
+    plt.show()
+    return out
