@@ -1164,7 +1164,7 @@ def _strip_panel(ax, G, cohorts, col, v, first, xlim=None, xlabel=None, vertical
         else:
             ax.set_title(xlabel or nice(v), fontsize=8, rotation=rotate, ha=ha,
                          x=.2 if rotate else .5)
-        hide = ("top", "right", "bottom") + (() if axis else ("left",))
+        hide = ("top", "right") + (() if name_below else ("bottom",)) + (() if axis else ("left",))
         if not axis:
             ax.tick_params(axis="y", left=False, labelleft=False)
     else:
