@@ -149,6 +149,8 @@ class Settings:
     effect_on: str = "p"                # model_marks, the transitions' Cohen's d on: "p" = p(j | i) | "chance" = the
                                         # chance ratio [p(j|i)/(1-p(i|i))] / [pi_j/(1-pi_i)] (loops: p(i|i)/pi_i), i.e.
                                         # the change beyond what the target state's occupancy predicts
+    red_by: str = "shap_then_d"          # model_marks: "delta_shap" | "shap_then_d" (see model_marks)
+    label: str = "change"                # model_marks: the label on red items: "change" | "share_of_gap"
     min_pp: float = 0.5                 # model_marks: |change| >= min_pp percentage points (0 = no cut)
     n_red: int | None = None            # model_marks: exactly n red per panel -- down the |SHAP| ranking of every
                                         # graph feature, the first n that pass the other criteria (None: highlight_top)
@@ -952,6 +954,9 @@ class Study:
         value) or "pp"; with label_pp, only the largest per panel."""
         if marks.empty:
             return marks.assign(note="")
+        if getattr(self.cfg, "label", "change") == "share_of_gap" and "share_of_gap" in marks:
+            marks["note"] = [f"{x:+.0%}" if h and np.isfinite(x) else "" for x, h in zip(marks["share_of_gap"], marks["hit"])]
+            return marks
         if self.cfg.change_unit not in ("percent", "pp"):
             raise SystemExit('change_unit must be "percent" or "pp"')
         if self.cfg.change_unit == "percent" and "ref_value" in marks:
@@ -1185,13 +1190,35 @@ class Study:
             return int(min(m, np.searchsorted(np.cumsum(w) / w.sum(), h) + 1))
         return int(min(m, h))
 
+    def _x_rows(self, space, task, lab, X, t=None):
+        """The participant (sub) of each row of a model's X: matrix() keeps the same rows whatever
+        the arm, so any arm gives them."""
+        self.matrix(space, task, lab, "cells", t=t)
+        subs = self._last_subs
+        if len(subs) != X.shape[0]:
+            raise SystemExit(f"{task} {lab}: {len(subs)} participants for {X.shape[0]} rows of the cached X -- "
+                             "the cache is from other data; rebuild it (slurm/predictive_cache.sbatch)")
+        return subs
+
     def model_marks(self, space, deep, pooled):
-        """E3: the model's top `highlight_top` graph variables by mean |SHAP| (shap_seed). Red when
-        it is also in the top for >= stable_min of the seeds, and the group differs from Normal
-        by |Cohen's d| >= min_d and |change| >= min_pp percentage points. With cfg.n_red = n: down the |SHAP| ranking of every
-        graph feature, the first n that pass those criteria (the same number in every panel). Every
-        candidate is a row, with why."""
+        """E3: which graph variables (transitions, occupancy) are red in each panel, and their label.
+        cfg.red_by:
+          "delta_shap"  the cfg.n_red (default 5) with the largest |delta SHAP| = mean SHAP of the
+                        cases - mean SHAP of the controls (Normal): the features that most separate the
+                        two groups in the model's predictions. share_of_gap = delta SHAP / the whole
+                        predicted gap (the sum of every feature's delta SHAP = mean prediction of the
+                        cases - of the controls, SHAP being additive).
+          "shap_then_d" down the model's |SHAP| ranking, red when the group also differs from Normal by
+                        |Cohen's d| >= min_d (on effect_on) and |change| >= min_pp pp; cfg.n_red = n:
+                        the first n that pass; None: those passing within the highlight_top set (and
+                        stable_min of the seeds).
+        cfg.label: "change" (the group's change vs Normal, cfg.change_unit) | "share_of_gap".
+        Every candidate is a row, with why."""
         c, K, rows = self.cfg, space["K"], []
+        if c.red_by not in ("delta_shap", "shap_then_d"):
+            raise SystemExit('red_by must be "delta_shap" or "shap_then_d"')
+        if c.label not in ("change", "share_of_gap"):
+            raise SystemExit('label must be "change" or "share_of_gap"')
         for task in c.tasks:
             d = self.table(space, task)
             m = self.groups(d)
@@ -1200,36 +1227,72 @@ class Study:
                 per_subject = chance_ratio_table(per_subject, K)
             elif c.effect_on != "p":
                 raise SystemExit('effect_on must be "p" or "chance"')
+            t_loaded = self.load_set(space, task) if (c.red_by == "delta_shap" or c.label == "share_of_gap") else None
             for lab in c.targets:
                 dd = deep[task, lab]
-                order = np.argsort(np.abs(dd["S"]).mean(0))[::-1]
+                S = dd["S"]
+                order = np.argsort(np.abs(S).mean(0))[::-1]
                 rank = {dd["names"][v]: r + 1 for r, v in enumerate(order)}
                 graph = [v for v in range(len(dd["names"])) if dd["blocks"][v] in GRAPH]
                 M = dd["by_seed"][:, graph]
-                top = self._n_top(np.abs(dd["S"][:, graph]).mean(0))
+                top = self._n_top(np.abs(S[:, graph]).mean(0))
                 stable = dict(zip(graph, (np.argsort(np.argsort(-M, axis=1), axis=1) < top).mean(0)))
-                sign = direction(dd["X"], dd["S"])
-                cand = [v for v in order if v in stable]
+                sign = direction(dd["X"], S)
+                dS, gap = np.full(S.shape[1], np.nan), np.nan
+                if t_loaded is not None:                      # delta SHAP: cases - controls, per feature
+                    subs = self._x_rows(space, task, lab, dd["X"], t=t_loaded)
+                    sub_d = d["sub"].astype(str).to_numpy()
+                    case, ctrl = np.isin(subs, sub_d[m[lab]]), np.isin(subs, sub_d[m["Normal"]])
+                    dS = S[case].mean(0) - S[ctrl].mean(0)
+                    gap = dS.sum()                            # = mean prediction of cases - of controls
+                if c.red_by == "delta_shap":
+                    cand = sorted(graph, key=lambda v: -abs(dS[v]))
+                    todo, n_max = cand, (c.n_red or 5)
+                else:
+                    cand = [v for v in order if v in stable]
+                    todo, n_max = (cand if c.n_red else cand[:top]), c.n_red
                 n_hit = 0
-                for v in (cand if c.n_red else cand[:top]):
-                    if c.n_red and n_hit >= c.n_red:
+                for v in todo:
+                    if n_max and n_hit >= n_max:
                         break
                     name = dd["names"][v]
                     a, b = per_subject.loc[m[lab], name].dropna(), per_subject.loc[m["Normal"], name].dropna()
                     sd = np.sqrt(((len(a) - 1) * a.var() + (len(b) - 1) * b.var()) / (len(a) + len(b) - 2))
                     cohen = (a.mean() - b.mean()) / sd if sd > 0 else 0.0
                     change = self._change(pooled, (task, lab), (task, "Normal"), dd["blocks"][v], name)
-                    hit = ((c.stable_min is None or stable[v] >= c.stable_min)
-                           and abs(cohen) >= c.min_d and abs(100 * change) >= c.min_pp)
+                    if c.red_by == "delta_shap":
+                        hit = True
+                    else:
+                        hit = ((c.stable_min is None or stable[v] >= c.stable_min)
+                               and abs(cohen) >= c.min_d and abs(100 * change) >= c.min_pp)
                     n_hit += hit
                     rows.append(dict(task=task, group=lab, block=dd["blocks"][v], variable=name, rank=rank[name],
-                                     mean_abs_shap=np.abs(dd["S"][:, v]).mean(), direction="↑" if sign[v] > 0 else "↓",
+                                     mean_abs_shap=np.abs(S[:, v]).mean(), direction="↑" if sign[v] > 0 else "↓",
                                      seeds_in_top=stable[v], cohen_d=cohen, change=change,
                                      ref_value=self._ref_value(pooled, (task, "Normal"), dd["blocks"][v], name),
-                                     hit=hit))
+                                     delta_shap=dS[v], share_of_gap=dS[v] / gap if gap else np.nan, hit=hit))
         cols = ["task", "group", "block", "variable", "rank", "mean_abs_shap", "direction", "seeds_in_top",
-                "cohen_d", "change", "ref_value", "hit"]
+                "cohen_d", "change", "ref_value", "delta_shap", "share_of_gap", "hit"]
         return self._notes(pd.DataFrame(rows, columns=cols))
+
+
+def red_rule(c):
+    """One line saying what is red and what its label is, from the settings (for the legend and a print)."""
+    n = c.n_red or (5 if c.red_by == "delta_shap" else None)
+    if c.red_by == "delta_shap":
+        what = (f"red = the {n} graph features with the largest |ΔSHAP| (mean SHAP of the group - of Normal): "
+                "those that most separate the two groups in the model's predictions")
+    else:
+        top = (f"top {c.highlight_top}" if isinstance(c.highlight_top, int) else "all"
+               if c.highlight_top in (None, "all") else f"{c.highlight_top:.0%} of |SHAP|")
+        what = ((f"red = the first {n} graph features down the model's |SHAP| ranking that pass " if n else
+                 f"red = the model's graph features by mean |SHAP| ({top}) that pass ")
+                + (f"(in that set in ≥{c.stable_min:.0%} of seeds) " if c.stable_min is not None else "")
+                + f"|Cohen's d{' of the chance ratio' if c.effect_on == 'chance' else ''}| ≥ {c.min_d}"
+                + (f", ≥ {c.min_pp:g} pp" if c.min_pp else "") + " vs Normal")
+    lab = ("label = share of the predicted group gap (ΔSHAP / Σ ΔSHAP)" if c.label == "share_of_gap" else
+           "label = change relative to Normal (%)" if c.change_unit == "percent" else "label = change in pp")
+    return f"{what}; {lab}"
 
 
 def dynamics_consistency(v):
