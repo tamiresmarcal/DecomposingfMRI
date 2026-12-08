@@ -1124,14 +1124,22 @@ def chance_marks(graphs, margin=1.0, loops=True):
 
 
 def _strip_panel(ax, G, cohorts, col, v, first, xlim=None, xlabel=None, vertical=False, axis=True,
-                 shade=False, rotate=0, nbins=3):
+                 shade=False, rotate=0, nbins=3, grid=False, name_left=False, name_below=False):
     """One plot of the top strip: each cohort's mean and 95% CI over its people. vertical=False:
     the value on x, the cohorts as rows, the name under it; True: the value on y, the cohorts side
     by side, the name above it. xlim: the value's range, whichever axis it is on. axis=False: no
     value axis (it is shared with the plot on the left); shade: a light grey background (every other
-    plot, to tell them apart); rotate: the name's angle; nbins: ticks on the value axis."""
+    plot, to tell them apart); rotate: the name's angle; nbins: ticks on the value axis; grid: light
+    grid lines on the value axis (and, vertical, one through the cohorts' centre); name_left: the name
+    to the left of the plot, horizontal (horizontal plots only) instead of under it; name_below: the
+    name under the plot (vertical plots) instead of above it."""
     if shade:
         ax.set_facecolor("#ececec")
+    if grid:
+        ax.grid(True, axis="y" if vertical else "x", color=".85", lw=.6)
+        ax.set_axisbelow(True)
+        if vertical:
+            ax.axvline((len(cohorts) - 1) / 2, color=".85", lw=.6, zorder=0)
     for j, c in enumerate(cohorts):
         x = G[c][v].dropna()
         h = stats.t.ppf(.975, max(len(x) - 1, 1)) * x.std(ddof=1) / np.sqrt(len(x)) if len(x) > 1 else np.nan
@@ -1151,8 +1159,11 @@ def _strip_panel(ax, G, cohorts, col, v, first, xlim=None, xlabel=None, vertical
         ax.set_xticks([])
         if ok:
             ax.set_ylim(*xlim)
-        ax.set_title(xlabel or nice(v), fontsize=8, rotation=rotate, ha=ha,
-                     x=.2 if rotate else .5)
+        if name_below:
+            ax.set_xlabel(xlabel or nice(v), fontsize=8)
+        else:
+            ax.set_title(xlabel or nice(v), fontsize=8, rotation=rotate, ha=ha,
+                         x=.2 if rotate else .5)
         hide = ("top", "right", "bottom") + (() if axis else ("left",))
         if not axis:
             ax.tick_params(axis="y", left=False, labelleft=False)
@@ -1161,7 +1172,10 @@ def _strip_panel(ax, G, cohorts, col, v, first, xlim=None, xlabel=None, vertical
         ax.set_yticks([])
         if ok:
             ax.set_xlim(*xlim)
-        ax.set_xlabel(xlabel or nice(v), fontsize=8, rotation=rotate, ha="right" if rotate else "center")
+        if name_left:
+            ax.set_ylabel(xlabel or nice(v), fontsize=8, rotation=0, ha="right", va="center")
+        else:
+            ax.set_xlabel(xlabel or nice(v), fontsize=8, rotation=rotate, ha="right" if rotate else "center")
         hide = ("top", "right", "left") + (() if axis else ("bottom",))
         if not axis:
             ax.tick_params(axis="x", bottom=False, labelbottom=False)
@@ -1284,10 +1298,11 @@ def read_figure2_edges(root, space):
 
 def _figure2_strip(co, st, st_transitions, G, cohorts, col, dyns, draw_diagram, guides, transitions, font, gap,
                    vertical, fontsize=None, W=12.0, W_ref=12.0, Ha=None, Hd=None,
-                   marg=.5, legend_h=.9, vgap=.9):
+                   marg=.5, legend_h=.9, vgap=.9, dyn_label=.36):
     """Figure 2 with the top strip (strip = "horizontal" / "vertical"): a, b + c and d one under the
     other, all W inches wide; b and c squares of W / 2, cropped to their drawing; Ha, Hd the heights
-    of a and d (inches; default by strip and W); fontsize: the size of every text (None: as
+    of a and d (inches; default by strip and W); dyn_label: the share of the dynamics' block
+    left for their names; fontsize: the size of every text (None: as
     drawn, times font)."""
     K = co.cfg.K
     g = W / W_ref                                            # the whole layout grows with the width
@@ -1306,22 +1321,25 @@ def _figure2_strip(co, st, st_transitions, G, cohorts, col, dyns, draw_diagram, 
     nd = len(co.dyn)
     gTop = row(0, Ha).subgridspec(1, 3, width_ratios=[K, gap, nd * 1.15], wspace=0)
     gO = gTop[0].subgridspec(1, K, wspace=0)                 # the occupancy plots touch: one shared axis
-    gD = gTop[2].subgridspec(1, nd, wspace=.75 if vertical else .45)
+    # the dynamics: one row each, the value on x, the name to the left (inside the same block)
+    gD = gTop[2].subgridspec(1, 2, width_ratios=[dyn_label, 1 - dyn_label], wspace=0)[1] \
+        .subgridspec(nd, 1, hspace=1.1)
     a_axes = []
     occ_max = max(float(np.nanmax([G[c][co.occ].mean().max() for c in cohorts])) * 1.4, .1)
     for k, v in enumerate(co.occ):                           # 8 occupancy plots, one per state: its number,
         ax = fig.add_subplot(gO[k])
         a_axes.append(ax)
         _strip_panel(ax, G, cohorts, col, v, k == 0, xlim=(0, occ_max),   # one value axis, every other shaded
-                     xlabel=f"State {k}", vertical=vertical, axis=k == 0, shade=k % 2 == 1, nbins=5)
+                     xlabel=f"State {k}", vertical=vertical, axis=k == 0, nbins=5, grid=True,
+                     name_below=True)
         if k == 0:                                           # the shared value axis, named once
             (ax.set_ylabel if vertical else ax.set_xlabel)(
                 "Share of time in the state", fontsize=8, **({} if vertical else {"labelpad": 14}))
-    for r_, v in enumerate(dyns):                            # 5 dynamic-metric plots, names on the diagonal
+    for r_, v in enumerate(dyns):                            # 5 dynamic-metric rows, names on the left
         ax = fig.add_subplot(gD[r_])
         a_axes.append(ax)
         _strip_panel(ax, G, cohorts, col, v, False, xlim=fixed_range(co, v),
-                     xlabel=nice(v), vertical=vertical, rotate=35, nbins=6, shade=r_ % 2 == 1)
+                     xlabel=nice(v), vertical=False, nbins=6, grid=True, name_left=True)
     leg = fig.legend(handles=[Line2D([], [], color=col[c], marker="o", ms=5, lw=1.3, label=cname(c))
                               for c in cohorts],
                      loc="upper center", ncol=len(cohorts), frameon=False, fontsize=9,
