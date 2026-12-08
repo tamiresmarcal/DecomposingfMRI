@@ -954,8 +954,9 @@ class Study:
         value) or "pp"; with label_pp, only the largest per panel."""
         if marks.empty:
             return marks.assign(note="")
+        # a share of the gap, not a change: no "+" (a negative one, a feature that narrows the gap, keeps its "-")
         if getattr(self.cfg, "label", "change") == "share_of_gap" and "share_of_gap" in marks:
-            marks["note"] = [f"{x:+.0%}" if h and np.isfinite(x) else "" for x, h in zip(marks["share_of_gap"], marks["hit"])]
+            marks["note"] = [f"{x:.0%}" if h and np.isfinite(x) else "" for x, h in zip(marks["share_of_gap"], marks["hit"])]
             return marks
         if self.cfg.change_unit not in ("percent", "pp"):
             raise SystemExit('change_unit must be "percent" or "pp"')

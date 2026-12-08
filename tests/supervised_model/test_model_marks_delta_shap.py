@@ -46,7 +46,7 @@ def test_delta_shap_picks_the_largest_gap_and_its_share():
     assert list(hit["variable"]) == ["0->1", "occ_0"]                       # |dSHAP| 1.0 then .3 (graph only)
     assert hit["delta_shap"].tolist() == pytest.approx([1.0, .3])
     assert hit["share_of_gap"].tolist() == pytest.approx([1.0 / 1.5, .3 / 1.5])   # gap = .2 + 1 + 0 + .3
-    assert list(hit["note"]) == ["+67%", "+20%"]
+    assert list(hit["note"]) == ["67%", "20%"]
 
 
 def test_red_rule_says_what_is_red():
